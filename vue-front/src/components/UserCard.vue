@@ -74,14 +74,17 @@
             variant="plain"
             icon="mdi-chart-donut"
             class="card-external-buttons"
-            target="_blank"
+            aria-label="Show repository settings charts"
+            title="Repository settings"
             @click="openPieChartModal"
           ></v-btn>
           <v-btn
             variant="plain"
             icon="mdi-chart-bar"
             class="card-external-buttons"
-            target="_blank"
+            aria-label="Show repository metrics"
+            title="Repository metrics"
+            @click="openMetricsModal"
           ></v-btn>
           <v-btn
             variant="plain"
@@ -101,9 +104,16 @@
     :reload-watcher="this.reloadWatcher"
     ref="pieChartModal"
   />
+  <MetricsModal
+    v-if="this.metricsModalOpen"
+    :username="this.username"
+    :reload-watcher="this.reloadWatcher"
+    ref="metricsModal"
+  />
 </template>
 
 <script>
+import MetricsModal from "../modals/MetricsModal.vue";
 import PieChartModal from "../modals/PieChartModal.vue";
 import Loading from "./Loading.vue";
 import moment from "moment";
@@ -112,6 +122,7 @@ export default {
   name: "user-component",
   components: {
     Loading,
+    MetricsModal,
     PieChartModal,
   },
   props: {
@@ -129,7 +140,12 @@ export default {
     },
   },
   data: function () {
-    return { userData: null, userRepos: null, pieChartModalOpen: false };
+    return {
+      userData: null,
+      userRepos: null,
+      pieChartModalOpen: false,
+      metricsModalOpen: false,
+    };
   },
   mounted() {
     console.log("mounted");
@@ -210,6 +226,15 @@ export default {
       if (this.pieChartModalOpen) {
         this.$nextTick(() => {
           this.scrollToPieChartModal();
+        });
+      }
+    },
+    openMetricsModal() {
+      this.metricsModalOpen = !this.metricsModalOpen;
+
+      if (this.metricsModalOpen) {
+        this.$nextTick(() => {
+          this.$refs.metricsModal.$el.scrollIntoView({ behavior: "smooth" });
         });
       }
     },
