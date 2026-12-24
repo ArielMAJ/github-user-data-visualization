@@ -23,4 +23,5 @@ make test
 ## Deploy
 
 What gets to `main` goes to production, after the tests pass: Vercel deploys the API, and the `Deploy` workflow publishes
-the front end to the `gh-pages` branch.
+the front end to the `gh-pages` branch. When the version in `vue-front/package.json` is new, it also
+publishes its release and tag.
