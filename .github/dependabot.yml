@@ -3,21 +3,21 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /vue-front
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     groups:
       front:
         update-types: [minor, patch]
 
   - package-ecosystem: pip
     directory: /api
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     groups:
       api:
         update-types: [minor, patch]
 
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     groups:
       actions:
         patterns: ["*"]
