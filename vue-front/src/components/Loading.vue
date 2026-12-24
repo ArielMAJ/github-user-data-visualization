@@ -2,24 +2,22 @@
   <component :is="loadingComponent" />
 </template>
 
-<script>
+<script lang="ts">
+import { type Component, defineComponent, type PropType } from "vue";
+
 import LoadingDots from "./LoadingDots.vue";
 import LoadingHeart from "./LoadingHeart.vue";
 
-export default {
+export default defineComponent({
   name: "LoadingComponent",
-  components: {
-    LoadingDots,
-    LoadingHeart,
-  },
   props: {
     loadingComponentChoice: {
-      type: String,
+      type: String as PropType<"Dots" | "Heart" | "Any">,
       default: "Any",
     },
   },
   computed: {
-    loadingComponent() {
+    loadingComponent(): Component {
       switch (this.loadingComponentChoice) {
         case "Dots":
           return LoadingDots;
@@ -29,12 +27,11 @@ export default {
           return this.randomComponentChoice;
       }
     },
-    randomComponentChoice() {
-      const componentKeys = Object.keys(this.$options.components);
-      return componentKeys[Math.floor(Math.random() * componentKeys.length)];
+    randomComponentChoice(): Component {
+      return Math.random() < 0.5 ? LoadingDots : LoadingHeart;
     },
   },
-};
+});
 </script>
 
 <style scoped></style>

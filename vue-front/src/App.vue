@@ -21,7 +21,7 @@
     </v-responsive>
     <UserCard
       v-if="cardOpen"
-      :username="username"
+      :username="username ?? ''"
       :reload-watcher="reloadCount"
       :example-usernames="exampleUsernames"
     />
@@ -43,11 +43,13 @@
     </div>
   </div>
 </template>
-<script>
+<script lang="ts">
+import { defineComponent } from "vue";
+
 import UserCard from "./components/UserCard.vue";
 import { debounce } from "./debounce";
 
-export default {
+export default defineComponent({
   name: "App",
   components: {
     UserCard,
@@ -55,9 +57,10 @@ export default {
   data: function () {
     return {
       cardOpen: false,
-      username: "",
+      // The clear button of the search sets it to null
+      username: "" as string | null,
       reloadCount: 0,
-      exampleUsernames: new Set([
+      exampleUsernames: new Set<string>([
         "arielmaj",
         "tauanesales",
         "torvalds",
@@ -71,8 +74,14 @@ export default {
       pressedEnter: false,
     };
   },
-  watch: {
-    username: debounce(function () {
+  created() {
+    this.$watch(
+      "username",
+      debounce(() => this.searchTyped(), 1500),
+    );
+  },
+  methods: {
+    searchTyped(): void {
       if (this.username === "" || this.username === null) {
         this.cardOpen = false;
         return;
@@ -86,10 +95,8 @@ export default {
         return;
       }
       this.search();
-    }, 1500),
-  },
-  methods: {
-    search() {
+    },
+    search(): void {
       if (this.username === "" || this.username === null) {
         this.cardOpen = false;
         return;
@@ -98,7 +105,7 @@ export default {
       this.cardOpen = true;
     },
   },
-};
+});
 </script>
 
 <style>
