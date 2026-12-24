@@ -25,11 +25,12 @@ const username = computed(() => toUsername(route.query.user));
 const view = computed(() => toView(route.query.view));
 
 const { user, repos, error, canRetry, reload } = useAccount(username);
-const { suggestions, remember } = useRecentSearches();
+const { suggestions, remember, refresh } = useRecentSearches();
 
 const isHome = computed(() => !username.value);
 const page = useTemplateRef<HTMLElement>("page");
-const { stay } = useMove(page, [isHome, suggestions]);
+watch(isHome, refresh);
+const { stay } = useMove(page, isHome);
 
 const panels = {
   repositories: RepositoriesPanel,
@@ -58,7 +59,7 @@ watchEffect(() => {
 <template>
   <div
     ref="page"
-    class="mx-auto flex min-h-dvh max-w-5xl flex-col gap-6 px-4 py-5"
+    class="mx-auto flex min-h-svh max-w-5xl flex-col gap-6 px-4 py-5"
   >
     <!-- Over the results, which come while it is still moving -->
     <header
@@ -78,7 +79,7 @@ watchEffect(() => {
       </div>
       <h1
         v-if="isHome"
-        class="text-heading pt-[8dvh] text-3xl font-bold tracking-tight sm:text-4xl"
+        class="text-heading pt-[8svh] text-3xl font-bold tracking-tight sm:text-4xl"
       >
         <span class="inline-block" data-move="logo">
           GitHub <span class="text-accent">Visualization</span>
@@ -134,7 +135,7 @@ watchEffect(() => {
           </div>
           <div v-else class="flex flex-col gap-6">
             <SmoothHeight>
-              <Transition name="swap" mode="out-in">
+              <Transition name="reveal">
                 <ProfileCard v-if="user" :key="user.login" :user="user" />
                 <ProfileSkeleton v-else />
               </Transition>
@@ -144,19 +145,22 @@ watchEffect(() => {
               <Transition name="swap" mode="out-in">
                 <section
                   :id="`panel-${view}`"
-                  :key="`${view}-${repos ? 'ready' : 'loading'}`"
+                  :key="view"
+                  class="relative"
                   role="tabpanel"
                   :aria-labelledby="`tab-${view}`"
                 >
-                  <component
-                    :is="panels[view]"
-                    v-if="repos?.length"
-                    :repos="repos"
-                  />
-                  <p v-else-if="repos" class="card py-12 text-center">
-                    {{ text("app.empty") }}
-                  </p>
-                  <PanelSkeleton v-else :view="view" />
+                  <Transition name="reveal">
+                    <component
+                      :is="panels[view]"
+                      v-if="repos?.length"
+                      :repos="repos"
+                    />
+                    <p v-else-if="repos" class="card py-12 text-center">
+                      {{ text("app.empty") }}
+                    </p>
+                    <PanelSkeleton v-else :view="view" />
+                  </Transition>
                 </section>
               </Transition>
             </SmoothHeight>

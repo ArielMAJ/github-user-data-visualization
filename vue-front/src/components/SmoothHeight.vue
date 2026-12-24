@@ -18,6 +18,6 @@ onBeforeUnmount(() => observer?.disconnect());
 
 <template>
   <div ref="outside" class="smooth-height">
-    <div ref="inside" class="flow-root"><slot /></div>
+    <div ref="inside" class="relative flow-root"><slot /></div>
   </div>
 </template>

@@ -15,8 +15,10 @@ import { text } from "../i18n";
         <div class="bone h-6 w-48 max-w-full" />
         <div class="bone h-4 w-28" />
       </div>
-      <div class="flex h-6 items-center">
+      <!-- Most descriptions need two lines on a phone -->
+      <div class="flex h-12 flex-col justify-evenly sm:h-6">
         <div class="bone h-4 w-full max-w-sm" />
+        <div class="bone h-4 w-3/5 sm:hidden" />
       </div>
       <div class="flex h-5 items-center gap-5">
         <div class="bone h-3.5 w-24" />

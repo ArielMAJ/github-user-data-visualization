@@ -28,7 +28,10 @@ const read = (): string[] => {
 const withExamples = (names: string[]) =>
   [...new Set([...names, ...examples])].slice(0, MAX);
 
-/** The accounts that were found lately, completed with some examples */
+/**
+ * The accounts that were found lately, completed with some examples. The ones on the screen only change with `refresh`, so
+ * that they don't move while somebody looks at what was found.
+ */
 export const useRecentSearches = () => {
   const saved = ref(read());
   const suggestions = ref(withExamples(saved.value));
@@ -37,7 +40,6 @@ export const useRecentSearches = () => {
     const name = login.toLowerCase();
     saved.value = [name, ...saved.value.filter((other) => other !== name)];
     saved.value = saved.value.slice(0, MAX);
-    suggestions.value = withExamples(saved.value);
     try {
       localStorage.setItem(KEY, JSON.stringify(saved.value));
     } catch {
@@ -45,5 +47,9 @@ export const useRecentSearches = () => {
     }
   };
 
-  return { suggestions, remember };
+  const refresh = () => {
+    suggestions.value = withExamples(saved.value);
+  };
+
+  return { suggestions, remember, refresh };
 };
