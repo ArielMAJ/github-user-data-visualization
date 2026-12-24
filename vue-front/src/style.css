@@ -14,6 +14,7 @@
   --mark: var(--color-orange-600);
   --track: var(--color-neutral-200);
   --thumb: var(--color-white);
+  --shine: rgb(255 255 255 / 0.75);
 }
 
 :root[data-mode="dark"] {
@@ -29,6 +30,7 @@
   --mark: var(--color-orange-500);
   --track: #111111;
   --thumb: #454545;
+  --shine: rgb(255 255 255 / 0.09);
 }
 
 @theme inline {
@@ -78,6 +80,41 @@
   @apply flex h-11 w-full items-center gap-3 rounded-lg px-2 text-left font-medium text-heading transition-colors hover:bg-chip;
 }
 
+/* While something loads: its shape, with a light that passes over it. Each card starts a bit after the one before */
+@utility skeleton {
+  position: relative;
+  overflow: clip;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    translate: -100% 0;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      var(--shine) 50%,
+      transparent 80%
+    );
+    animation: shine 1.6s ease-in-out calc(var(--order, 0) * 70ms) infinite;
+  }
+}
+
+@utility bone {
+  @apply rounded-md bg-chip;
+}
+
+@utility bone-ring {
+  border: 12px solid var(--chip);
+}
+
+@keyframes shine {
+  60%,
+  to {
+    translate: 100% 0;
+  }
+}
+
 /* The movement of lib/useSlide.ts */
 @utility slide {
   position: relative;
@@ -125,6 +162,26 @@
   opacity: 0;
 }
 
+/* The results come up from below, and go away in their place. The rest moves with lib/useMove.ts */
+.page-enter-active {
+  transition:
+    opacity 320ms 60ms,
+    translate 380ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.page-leave-active {
+  transition: opacity 160ms;
+}
+
+.page-enter-from {
+  opacity: 0;
+  translate: 0 24px;
+}
+
+.page-leave-to {
+  opacity: 0;
+}
+
 /* While someone changes between light and dark */
 html.changing,
 html.changing * {
@@ -142,5 +199,9 @@ html.changing * {
   html.changing * {
     transition-duration: 1ms !important;
     animation-duration: 1ms !important;
+  }
+
+  .skeleton::after {
+    animation: none;
   }
 }

@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { computed, watch, watchEffect } from "vue";
+import { computed, useTemplateRef, watch, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import MetricsPanel from "../components/MetricsPanel.vue";
+import PanelSkeleton from "../components/PanelSkeleton.vue";
 import PreferencesBar from "../components/PreferencesBar.vue";
 import ProfileCard from "../components/ProfileCard.vue";
+import ProfileSkeleton from "../components/ProfileSkeleton.vue";
 import RepositoriesPanel from "../components/RepositoriesPanel.vue";
 import SearchBar from "../components/SearchBar.vue";
 import SettingsPanel from "../components/SettingsPanel.vue";
-import SkeletonCards from "../components/SkeletonCards.vue";
 import SmoothHeight from "../components/SmoothHeight.vue";
 import ViewTabs from "../components/ViewTabs.vue";
 import { useAccount } from "../composables/useAccount";
 import { useRecentSearches } from "../composables/useRecentSearches";
 import { text } from "../i18n";
+import { useMove } from "../lib/useMove";
 import { toUsername, toView, type View } from "../router";
 
 const route = useRoute();
@@ -24,6 +26,10 @@ const view = computed(() => toView(route.query.view));
 
 const { user, repos, error, canRetry, reload } = useAccount(username);
 const { suggestions, remember } = useRecentSearches();
+
+const isHome = computed(() => !username.value);
+const page = useTemplateRef<HTMLElement>("page");
+const { stay } = useMove(page, [isHome, suggestions]);
 
 const panels = {
   repositories: RepositoriesPanel,
@@ -50,32 +56,44 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div class="mx-auto flex min-h-dvh max-w-5xl flex-col gap-6 px-4 py-5">
-    <header class="flex flex-col gap-5" :class="{ 'text-center': !username }">
-      <div class="flex min-h-11 items-center justify-between gap-2">
-        <component
-          :is="username ? 'h1' : 'span'"
-          class="text-heading text-left text-lg font-bold tracking-tight sm:text-xl"
+  <div
+    ref="page"
+    class="mx-auto flex min-h-dvh max-w-5xl flex-col gap-6 px-4 py-5"
+  >
+    <!-- Over the results, which come while it is still moving -->
+    <header
+      class="relative z-10 flex flex-col gap-5"
+      :class="{ 'text-center': isHome }"
+    >
+      <div class="flex min-h-11 items-center justify-end gap-2">
+        <h1
+          v-if="!isHome"
+          class="text-heading mr-auto text-lg font-bold tracking-tight sm:text-xl"
         >
-          <RouterLink v-if="username" to="/">
+          <RouterLink to="/" class="inline-block" data-move="logo">
             GitHub <span class="text-accent">Visualization</span>
           </RouterLink>
-        </component>
+        </h1>
         <PreferencesBar />
       </div>
-      <template v-if="!username">
-        <h1
-          class="text-heading pt-[8dvh] text-3xl font-bold tracking-tight sm:text-4xl"
-        >
+      <h1
+        v-if="isHome"
+        class="text-heading pt-[8dvh] text-3xl font-bold tracking-tight sm:text-4xl"
+      >
+        <span class="inline-block" data-move="logo">
           GitHub <span class="text-accent">Visualization</span>
-        </h1>
-        <p class="text-muted">{{ text("app.title") }}</p>
-      </template>
-      <SearchBar :username="username" @search="search" />
+        </span>
+      </h1>
+      <Transition name="page" @before-leave="stay">
+        <p v-if="isHome" class="text-muted text-center" data-leave="title">
+          {{ text("app.title") }}
+        </p>
+      </Transition>
+      <SearchBar :username="username" data-move="search" @search="search" />
       <nav
         :aria-label="text('app.suggested')"
         class="flex flex-wrap gap-2"
-        :class="{ 'justify-center': !username }"
+        :class="{ 'justify-center': isHome }"
       >
         <RouterLink
           v-for="name in suggestions"
@@ -87,68 +105,70 @@ watchEffect(() => {
               ? 'bg-orange-700 text-white'
               : 'bg-chip text-body hover:text-heading'
           "
+          :data-move="`name-${name}`"
         >
           {{ name }}
         </RouterLink>
       </nav>
     </header>
 
-    <main v-if="username" class="flex flex-col gap-6">
-      <div
-        v-if="error"
-        role="alert"
-        class="card flex flex-col items-center gap-4 py-12 text-center"
-      >
-        <p class="text-heading text-lg font-medium">
-          {{ text(error.key, error.params) }}
-        </p>
-        <button
-          v-if="canRetry"
-          type="button"
-          class="rounded-full bg-orange-700 px-5 py-2 font-medium text-white hover:bg-orange-800"
-          @click="reload"
-        >
-          {{ text("app.tryAgain") }}
-        </button>
-      </div>
-      <template v-else>
-        <ProfileCard v-if="user" :user="user" />
-        <SkeletonCards
-          v-else
-          :amount="1"
-          height="h-48"
-          :label="text('app.loadingProfile')"
-        />
-        <ViewTabs :view="view" @open="open" />
-        <SmoothHeight>
-          <Transition name="swap" mode="out-in">
-            <section
-              :id="`panel-${view}`"
-              :key="view"
-              role="tabpanel"
-              :aria-labelledby="`tab-${view}`"
+    <Transition name="page" @before-leave="stay">
+      <main v-if="!isHome" data-leave="results">
+        <Transition name="swap" mode="out-in">
+          <div
+            v-if="error"
+            role="alert"
+            class="card flex flex-col items-center gap-4 py-12 text-center"
+          >
+            <p class="text-heading text-lg font-medium">
+              {{ text(error.key, error.params) }}
+            </p>
+            <button
+              v-if="canRetry"
+              type="button"
+              class="rounded-full bg-orange-700 px-5 py-2 font-medium text-white hover:bg-orange-800"
+              @click="reload"
             >
-              <component
-                :is="panels[view]"
-                v-if="repos?.length"
-                :repos="repos"
-              />
-              <p v-else-if="repos" class="card py-12 text-center">
-                {{ text("app.empty") }}
-              </p>
-              <SkeletonCards
-                v-else
-                :amount="6"
-                height="h-36"
-                :label="text('app.loadingRepositories')"
-              />
-            </section>
-          </Transition>
-        </SmoothHeight>
-      </template>
-    </main>
+              {{ text("app.tryAgain") }}
+            </button>
+          </div>
+          <div v-else class="flex flex-col gap-6">
+            <SmoothHeight>
+              <Transition name="swap" mode="out-in">
+                <ProfileCard v-if="user" :key="user.login" :user="user" />
+                <ProfileSkeleton v-else />
+              </Transition>
+            </SmoothHeight>
+            <ViewTabs :view="view" @open="open" />
+            <SmoothHeight>
+              <Transition name="swap" mode="out-in">
+                <section
+                  :id="`panel-${view}`"
+                  :key="`${view}-${repos ? 'ready' : 'loading'}`"
+                  role="tabpanel"
+                  :aria-labelledby="`tab-${view}`"
+                >
+                  <component
+                    :is="panels[view]"
+                    v-if="repos?.length"
+                    :repos="repos"
+                  />
+                  <p v-else-if="repos" class="card py-12 text-center">
+                    {{ text("app.empty") }}
+                  </p>
+                  <PanelSkeleton v-else :view="view" />
+                </section>
+              </Transition>
+            </SmoothHeight>
+          </div>
+        </Transition>
+      </main>
+    </Transition>
 
-    <footer class="text-muted mt-auto pt-6 text-center text-sm">
+    <footer
+      :data-move="`footer-${isHome}`"
+      class="text-muted mt-auto pt-6 text-center text-sm"
+    >
       {{ text("app.madeBy") }}
       <a
         href="https://ariel.artadevs.tech"

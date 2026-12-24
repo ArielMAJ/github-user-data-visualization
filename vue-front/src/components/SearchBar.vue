@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Search } from "lucide-vue-next";
-import { ref, watch } from "vue";
+import { ref, useTemplateRef, watch } from "vue";
 
 import { text } from "../i18n";
 
 const props = defineProps<{ username: string }>();
 const emit = defineEmits<{ search: [name: string] }>();
 
+const input = useTemplateRef<HTMLInputElement>("input");
 const typed = ref(props.username);
 watch(
   () => props.username,
@@ -16,7 +17,9 @@ watch(
 );
 
 /** Accepts "@octocat" and the address of the profile too */
-const submit = () =>
+const submit = () => {
+  // Closes the keyboard of the phone, which would cover what was found
+  if (matchMedia("(pointer: coarse)").matches) input.value?.blur();
   emit(
     "search",
     typed.value
@@ -25,6 +28,7 @@ const submit = () =>
       .replace(/^@/, "")
       .replace(/[/?#].*$/, ""),
   );
+};
 </script>
 
 <template>
@@ -34,6 +38,7 @@ const submit = () =>
       class="text-muted pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
     />
     <input
+      ref="input"
       v-model="typed"
       type="search"
       name="user"
