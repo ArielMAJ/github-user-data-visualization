@@ -1,6 +1,6 @@
 {
   "name": "github-viz",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,8 +8,9 @@
   },
   "scripts": {
     "serve": "vite",
-    "build": "vite build",
+    "build": "vue-tsc && vite build",
     "preview": "vite preview",
+    "type-check": "vue-tsc",
     "lint": "prettier --write src && eslint --fix --max-warnings=0 src"
   },
   "dependencies": {
@@ -20,14 +21,20 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/plotly.js": "^3.0.16",
+    "@types/plotly.js-basic-dist-min": "^2.12.4",
     "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/tsconfig": "^0.9.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-vue": "^10.14.0",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.77.0",
     "vite": "^8.4.5",
     "vite-plugin-vuetify": "^2.1.3",
-    "vue-eslint-parser": "^10.5.1"
+    "vue-eslint-parser": "^10.5.1",
+    "vue-tsc": "^3.4.4"
   }
 }

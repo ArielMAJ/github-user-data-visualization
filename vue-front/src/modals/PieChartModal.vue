@@ -2,7 +2,7 @@
   <v-row no-gutters class="justify-center">
     <v-col
       v-for="item in plotItems"
-      :key="item"
+      :key="item.information"
       class="plotly-chart center-content"
     >
       <h2 v-if="item.chartData !== null" class="margin-up">
@@ -17,11 +17,19 @@
     </v-col>
   </v-row>
 </template>
-<script>
+<script lang="ts">
+import { defineComponent } from "vue";
+
 import Loading from "../components/Loading.vue";
 import PlotlyChart from "../components/PlotlyChart.vue";
+import type { PieChart } from "../types";
 
-export default {
+interface PlotItem {
+  information: string;
+  chartData: PieChart | null;
+}
+
+export default defineComponent({
   name: "PieChartModal",
   components: {
     PlotlyChart,
@@ -52,7 +60,7 @@ export default {
         { information: "has_wiki", chartData: null },
         { information: "is_template", chartData: null },
         { information: "web_commit_signoff_required", chartData: null },
-      ],
+      ] as PlotItem[],
     };
   },
   watch: {
@@ -64,13 +72,13 @@ export default {
     this.load();
   },
   methods: {
-    load() {
+    load(): void {
       this.plotItems.forEach((item) => {
         item.chartData = null;
         this.fetchData(this.username, item);
       });
     },
-    async fetchData(username, item) {
+    async fetchData(username: string, item: PlotItem): Promise<void> {
       try {
         const resp = await fetch(
           import.meta.env.VUE_APP_BACKEND_ROOT_ENDPOINT +
@@ -82,7 +90,7 @@ export default {
       }
     },
   },
-};
+});
 </script>
 
 <style scoped>

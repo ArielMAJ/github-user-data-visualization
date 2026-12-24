@@ -9,16 +9,19 @@
   ></div>
 </template>
 
-<script>
+<script lang="ts">
+import type { Config, Data, Layout } from "plotly.js";
+import { defineComponent, type PropType } from "vue";
+
 // The chart library is big, so it only loads when the first chart opens
 const loadPlotly = () =>
   import("plotly.js-basic-dist-min").then((module) => module.default);
 
-export default {
+export default defineComponent({
   name: "PlotlyChart",
   props: {
     chartData: {
-      type: Object,
+      type: Array as PropType<Data[]>,
       required: true,
     },
     divId: {
@@ -34,14 +37,14 @@ export default {
       default: "100%",
     },
     layout: {
-      type: Object,
+      type: Object as PropType<Partial<Layout>>,
       default: () => ({
         paper_bgcolor: "transparent",
         font: { color: "#e0e0e0" },
       }),
     },
     config: {
-      type: Object,
+      type: Object as PropType<Partial<Config>>,
       default: () => ({ responsive: true }),
     },
   },
@@ -55,21 +58,17 @@ export default {
     this.draw();
   },
   async beforeUnmount() {
-    const { container } = this.$refs;
+    const container = this.$refs.container as HTMLDivElement;
     (await loadPlotly()).purge(container);
   },
   methods: {
-    async draw() {
+    async draw(): Promise<void> {
       const Plotly = await loadPlotly();
       // The chart may have closed while the library was loading
-      if (!this.$refs.container) return;
-      Plotly.react(
-        this.$refs.container,
-        this.chartData,
-        this.layout,
-        this.config,
-      );
+      const container = this.$refs.container as HTMLDivElement | undefined;
+      if (!container) return;
+      await Plotly.react(container, this.chartData, this.layout, this.config);
     },
   },
-};
+});
 </script>

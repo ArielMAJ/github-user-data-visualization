@@ -1,15 +1,19 @@
 <template>
   <v-responsive>
-    <Loading v-if="userData === null" loading-component-choice="Dots" />
-    <div v-else-if="userData.notFound === true" class="flex-row">
+    <div v-if="notFound" class="flex-row">
       <div class="card padding-3">
         <h2>404: User Not Found</h2>
       </div>
     </div>
+    <Loading v-else-if="userData === null" loading-component-choice="Dots" />
     <div v-else class="flex-row">
       <div class="card">
         <div class="flex-column no-wrap">
-          <img :src="userData.avatar_url" :alt="userData.name" class="avatar" />
+          <img
+            :src="userData.avatar_url"
+            :alt="userData.name ?? username"
+            class="avatar"
+          />
           <v-btn
             v-if="userData.blog"
             variant="plain"
@@ -103,10 +107,26 @@
   />
 </template>
 
-<script>
+<script lang="ts">
+import {
+  type ComponentPublicInstance,
+  defineComponent,
+  type PropType,
+} from "vue";
+
 import MetricsModal from "../modals/MetricsModal.vue";
 import PieChartModal from "../modals/PieChartModal.vue";
+import type { GitHubError, GitHubRepo, GitHubUser } from "../types";
 import Loading from "./Loading.vue";
+
+type Panel = "settings" | "metrics";
+
+const getFromApi = async <T,>(path: string): Promise<T> => {
+  const response = await fetch(
+    import.meta.env.VUE_APP_BACKEND_ROOT_ENDPOINT + path,
+  );
+  return response.json();
+};
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
@@ -117,7 +137,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 });
 
-export default {
+export default defineComponent({
   name: "UserComponent",
   components: {
     Loading,
@@ -134,16 +154,17 @@ export default {
       required: true,
     },
     exampleUsernames: {
-      type: Set,
+      type: Set as PropType<Set<string>>,
       required: true,
     },
   },
   data: function () {
     return {
-      userData: null,
-      userRepos: null,
+      userData: null as GitHubUser | null,
+      notFound: false,
+      userRepos: null as GitHubRepo[] | null,
       // "settings", "metrics" or null, so only one shows at a time
-      openPanel: null,
+      openPanel: null as Panel | null,
     };
   },
   watch: {
@@ -155,77 +176,63 @@ export default {
     this.load();
   },
   methods: {
-    load() {
+    async load(): Promise<void> {
       this.userData = null;
-      this.fetchUserData(this.username)
-        .then((response) => response.json())
-        .then((data) => {
-          this.userData = data;
-
-          if (
-            this.userData.message === "Not Found" ||
-            this.username === "" ||
-            this.username === null
-          ) {
-            this.userData = {
-              notFound: true,
-            };
-            return;
-          }
-
-          this.exampleUsernames.add(this.username.toLowerCase());
-          if (this.exampleUsernames.size > 20) {
-            this.exampleUsernames.delete(
-              this.exampleUsernames.values().next().value,
-            );
-          }
-
-          this.userData.created_at = dateFormat.format(
-            new Date(this.userData.created_at),
-          );
-        })
-        .catch((error) => {
-          console.error("Error:", error);
-        });
-      this.fetchReposData(this.username)
-        .then((response) => response.json())
-        .then((data) => {
-          this.userRepos = data;
-        })
-        .catch((error) => {
-          console.error("Error:", error);
-        });
+      this.notFound = false;
+      await Promise.all([this.loadUser(), this.loadRepos()]);
     },
-    async fetchUserData(username) {
+    async loadUser(): Promise<void> {
       try {
-        return await fetch(
-          import.meta.env.VUE_APP_BACKEND_ROOT_ENDPOINT + `users/${username}`,
+        const data = await getFromApi<GitHubUser | GitHubError>(
+          `users/${this.username}`,
         );
+        if (
+          this.username === "" ||
+          ("message" in data && data.message === "Not Found")
+        ) {
+          this.notFound = true;
+          return;
+        }
+
+        this.rememberUsername();
+        const user = data as GitHubUser;
+        this.userData = {
+          ...user,
+          created_at: dateFormat.format(new Date(user.created_at)),
+        };
       } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error("Error:", error);
       }
     },
-    async fetchReposData(username) {
+    async loadRepos(): Promise<void> {
       try {
-        return await fetch(
-          import.meta.env.VUE_APP_BACKEND_ROOT_ENDPOINT +
-            `${username}/repos/10`,
+        this.userRepos = await getFromApi<GitHubRepo[]>(
+          `${this.username}/repos/10`,
         );
       } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error("Error:", error);
       }
     },
-    togglePanel(panel) {
+    /** Shows it with the examples, which keep the last 20 */
+    rememberUsername(): void {
+      this.exampleUsernames.add(this.username.toLowerCase());
+      if (this.exampleUsernames.size > 20) {
+        const [oldest] = this.exampleUsernames;
+        if (oldest) this.exampleUsernames.delete(oldest);
+      }
+    },
+    togglePanel(panel: Panel): void {
       this.openPanel = this.openPanel === panel ? null : panel;
 
       if (this.openPanel) {
         this.$nextTick(() => {
-          this.$refs.panel.$el.scrollIntoView({ behavior: "smooth" });
+          const { $el } = this.$refs.panel as ComponentPublicInstance;
+          $el.scrollIntoView({ behavior: "smooth" });
         });
       }
     },
   },
-};
+});
 </script>
 
 <style scoped>

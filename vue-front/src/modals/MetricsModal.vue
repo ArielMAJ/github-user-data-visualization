@@ -1,9 +1,7 @@
 <template>
   <section class="metrics" aria-label="Repository metrics">
-    <Loading v-if="repos === null && !error" loading-component-choice="Dots" />
-    <p v-else-if="error">
-      Could not load the metrics. Try again in a few minutes.
-    </p>
+    <p v-if="error">Could not load the metrics. Try again in a few minutes.</p>
+    <Loading v-else-if="repos === null" loading-component-choice="Dots" />
     <p v-else-if="repos.length === 0">No public repositories to show yet.</p>
     <template v-else>
       <h2>Repository metrics</h2>
@@ -33,29 +31,40 @@
   </section>
 </template>
 
-<script>
+<script lang="ts">
+import type { Layout } from "plotly.js";
+import { defineComponent } from "vue";
+
 import Loading from "../components/Loading.vue";
 import PlotlyChart from "../components/PlotlyChart.vue";
+import type { Chart, GitHubRepo } from "../types";
+
+/** A name and how many times it appears */
+type Entry = [name: string, value: number];
+
+type CountKey = "stargazers_count" | "forks_count" | "open_issues_count";
 
 const MAX_REPOS = 300;
 const MAX_BARS = 8;
 const BAR_COLOR = "#3987e5";
 const TEXT_COLOR = "#e0e0e0";
 
-const sum = (repos, key) =>
+const sum = (repos: GitHubRepo[], key: CountKey) =>
   repos.reduce((total, repo) => total + (repo[key] || 0), 0);
 
-const countBy = (values) => {
-  const counts = new Map();
+const countBy = <T,>(values: T[]): [T, number][] => {
+  const counts = new Map<T, number>();
   values.forEach((value) => counts.set(value, (counts.get(value) || 0) + 1));
   return [...counts];
 };
 
-const top = (entries) => entries.sort((a, b) => b[1] - a[1]).slice(0, MAX_BARS);
+const top = (entries: Entry[]) =>
+  entries.sort((a, b) => b[1] - a[1]).slice(0, MAX_BARS);
 
-const shorten = (text) => (text.length > 22 ? `${text.slice(0, 21)}…` : text);
+const shorten = (text: string) =>
+  text.length > 22 ? `${text.slice(0, 21)}…` : text;
 
-const baseLayout = {
+const baseLayout: Partial<Layout> = {
   paper_bgcolor: "transparent",
   plot_bgcolor: "transparent",
   font: { color: TEXT_COLOR, size: 13 },
@@ -64,14 +73,19 @@ const baseLayout = {
   showlegend: false,
 };
 
-const hiddenAxis = {
+const hiddenAxis: Partial<Layout["xaxis"]> = {
   visible: false,
   fixedrange: true,
   rangemode: "tozero",
 };
 
 // Ranked categories read best as horizontal bars, with the largest on top
-const rankingChart = (id, title, unit, entries) => {
+const rankingChart = (
+  id: string,
+  title: string,
+  unit: string,
+  entries: Entry[],
+): Chart => {
   const rows = [...entries].reverse();
   return {
     id,
@@ -104,7 +118,7 @@ const rankingChart = (id, title, unit, entries) => {
   };
 };
 
-const yearChart = (years) => {
+const yearChart = (years: number[]): Chart => {
   const counts = new Map(countBy(years));
   const first = Math.min(...years);
   const last = Math.max(...years);
@@ -135,7 +149,7 @@ const yearChart = (years) => {
   };
 };
 
-export default {
+export default defineComponent({
   name: "MetricsModal",
   components: {
     Loading,
@@ -152,39 +166,41 @@ export default {
     },
   },
   data: function () {
-    return { repos: null, error: false, requestId: 0 };
+    return {
+      repos: null as GitHubRepo[] | null,
+      error: false,
+      requestId: 0,
+    };
   },
   computed: {
-    ownRepos() {
-      return this.repos.filter((repo) => !repo.fork);
+    ownRepos(): GitHubRepo[] {
+      return (this.repos ?? []).filter((repo) => !repo.fork);
     },
-    languages() {
-      return top(
-        countBy(this.ownRepos.map((repo) => repo.language).filter(Boolean)),
-      );
+    languages(): Entry[] {
+      return top(countBy(this.ownRepos.flatMap((repo) => repo.language ?? [])));
     },
-    tiles() {
-      const lastPush = this.repos
-        .map((repo) => repo.pushed_at)
-        .filter(Boolean)
+    tiles(): { label: string; value: string }[] {
+      const repos = this.repos ?? [];
+      const lastPush = repos
+        .flatMap((repo) => repo.pushed_at ?? [])
         .sort()
         .pop();
       return [
         {
           label: "Stars received",
-          value: sum(this.repos, "stargazers_count").toLocaleString("en-US"),
+          value: sum(repos, "stargazers_count").toLocaleString("en-US"),
         },
         {
           label: "Times forked",
-          value: sum(this.repos, "forks_count").toLocaleString("en-US"),
+          value: sum(repos, "forks_count").toLocaleString("en-US"),
         },
         {
           label: "Open issues and PRs",
-          value: sum(this.repos, "open_issues_count").toLocaleString("en-US"),
+          value: sum(repos, "open_issues_count").toLocaleString("en-US"),
         },
         {
           label: "Main language",
-          value: this.languages.length ? this.languages[0][0] : "None",
+          value: this.languages[0]?.[0] ?? "None",
         },
         {
           label: "Last push",
@@ -198,8 +214,9 @@ export default {
         },
       ];
     },
-    charts() {
-      const charts = [];
+    charts(): Chart[] {
+      const repos = this.repos ?? [];
+      const charts: Chart[] = [];
       if (this.languages.length) {
         charts.push(
           rankingChart(
@@ -211,9 +228,9 @@ export default {
         );
       }
       const starred = top(
-        this.repos
+        repos
           .filter((repo) => repo.stargazers_count > 0)
-          .map((repo) => [repo.name, repo.stargazers_count]),
+          .map((repo): Entry => [repo.name, repo.stargazers_count]),
       );
       if (starred.length) {
         charts.push(
@@ -229,7 +246,7 @@ export default {
         new Date(repo.created_at).getUTCFullYear(),
       );
       if (years.length) charts.push(yearChart(years));
-      const topics = top(countBy(this.repos.flatMap((r) => r.topics || [])));
+      const topics = top(countBy(repos.flatMap((r) => r.topics || [])));
       // Topics used only once say nothing about the account
       if (topics.length && topics[0][1] > 1) {
         charts.push(
@@ -253,7 +270,7 @@ export default {
     this.load();
   },
   methods: {
-    async load() {
+    async load(): Promise<void> {
       const requestId = ++this.requestId;
       this.repos = null;
       this.error = false;
@@ -262,20 +279,20 @@ export default {
           import.meta.env.VUE_APP_BACKEND_ROOT_ENDPOINT +
             `${this.username}/repos/${MAX_REPOS}`,
         );
-        const data = await response.json();
+        const data: unknown = await response.json();
         // A newer search started while this one was loading
         if (requestId !== this.requestId) return;
         if (!response.ok || !Array.isArray(data)) {
           throw new Error("Unexpected response");
         }
-        this.repos = data;
+        this.repos = data as GitHubRepo[];
       } catch (error) {
         console.error("Error fetching data:", error);
         if (requestId === this.requestId) this.error = true;
       }
     },
   },
-};
+});
 </script>
 
 <style scoped>
