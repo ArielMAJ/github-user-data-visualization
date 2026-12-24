@@ -1,0 +1,33 @@
+{
+  "title": "Search for an account and explore its repositories in charts.",
+  "madeBy": "Made by",
+  "sourceCode": "Source code",
+  "suggested": "Suggested accounts",
+  "tryAgain": "Try again",
+  "username": "GitHub username",
+  "search": "Search",
+  "loadingProfile": "Loading the profile",
+  "loadingRepositories": "Loading the repositories",
+  "empty": "This account has no public repositories yet.",
+  "views": {
+    "label": "What to see",
+    "repositories": "Repositories",
+    "metrics": "Metrics",
+    "settings": "Settings"
+  },
+  "preferences": {
+    "title": "Language and appearance",
+    "language": "Language",
+    "appearance": "Appearance",
+    "automatic": "Automatic",
+    "light": "Light",
+    "dark": "Dark",
+    "darkMode": "Dark mode"
+  },
+  "errors": {
+    "notFound": "There is no GitHub account called “{name}”.",
+    "offline": "We could not connect. Check your connection and try again.",
+    "busy": "Too many searches right now. Try again in a few minutes.",
+    "unknown": "Something went wrong. Try again in a moment."
+  }
+}

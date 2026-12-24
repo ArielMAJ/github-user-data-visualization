@@ -3,6 +3,7 @@ import { computed } from "vue";
 
 import { MAX_REPOS } from "../api";
 import { formatDate, formatNumber } from "../format";
+import { text } from "../i18n";
 import {
   createdPerYear,
   lastPush,
@@ -22,36 +23,42 @@ const tiles = computed(() => {
   const push = lastPush(props.repos);
   return [
     {
-      label: "Stars received",
+      label: text("charts.stars"),
       value: formatNumber(sum(props.repos, "stargazers_count")),
     },
     {
-      label: "Times forked",
+      label: text("charts.forks"),
       value: formatNumber(sum(props.repos, "forks_count")),
     },
     {
-      label: "Open issues and PRs",
+      label: text("charts.open"),
       value: formatNumber(sum(props.repos, "open_issues_count")),
     },
-    { label: "Main language", value: languages.value[0]?.name ?? "None" },
-    { label: "Last push", value: push ? formatDate(push) : "None" },
+    {
+      label: text("charts.language"),
+      value: languages.value[0]?.name ?? text("charts.none"),
+    },
+    {
+      label: text("charts.lastPush"),
+      value: push ? formatDate(push) : text("charts.none"),
+    },
   ];
 });
 const rankings = computed(() =>
   [
     {
-      title: "Repositories by main language",
-      unit: "repositories",
+      title: text("charts.byLanguage"),
+      unit: "repositories" as const,
       bars: languages.value,
     },
     {
-      title: "Most starred repositories",
-      unit: "stars",
+      title: text("charts.mostStarred"),
+      unit: "stars" as const,
       bars: mostStarred(props.repos),
     },
     {
-      title: "Most used topics",
-      unit: "repositories",
+      title: text("charts.topics"),
+      unit: "repositories" as const,
       bars: topTopics(props.repos),
     },
   ].filter(({ bars }) => bars.length),
@@ -81,19 +88,17 @@ const years = computed(() => createdPerYear(props.repos));
       />
       <ColumnChart
         v-if="years.length"
-        title="Repositories created per year"
-        unit="repositories"
+        :title="text('charts.perYear')"
         :bars="years"
         :class="{ 'md:col-span-2': rankings.length % 2 === 0 }"
       />
     </div>
     <p class="text-muted text-sm">
-      Based on
       {{
         repos.length < MAX_REPOS
-          ? `the ${repos.length} public repositories`
-          : `the ${MAX_REPOS} most recently updated repositories`
-      }}. Languages and years ignore forks.
+          ? text("charts.basedOnAll", { n: repos.length })
+          : text("charts.basedOnRecent", { n: MAX_REPOS })
+      }}
     </p>
   </div>
 </template>

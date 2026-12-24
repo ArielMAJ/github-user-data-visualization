@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
 
+import { amount } from "../i18n";
 import type { Bar } from "../types";
 
 /** Shows a change over time, so it goes in columns, from left to right */
-const props = defineProps<{ title: string; unit: string; bars: Bar[] }>();
+const props = defineProps<{ title: string; bars: Bar[] }>();
 
 const titleId = useId();
 const max = computed(() => Math.max(...props.bars.map(({ value }) => value)));
@@ -19,8 +20,8 @@ const labelStep = computed(() => Math.ceil(props.bars.length / 9));
       <li
         v-for="({ name, value }, index) in bars"
         :key="name"
-        :title="`${name}: ${value} ${unit}`"
-        :aria-label="`${name}: ${value} ${unit}`"
+        :title="`${name}: ${amount('repositories', value)}`"
+        :aria-label="`${name}: ${amount('repositories', value)}`"
         class="group flex min-w-0 flex-1 flex-col text-center"
       >
         <div

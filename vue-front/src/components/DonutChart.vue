@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import { formatNumber } from "../format";
+import { text } from "../i18n";
+
 /** How much of the whole something is */
 const props = defineProps<{ label: string; value: number; total: number }>();
 
@@ -50,7 +53,12 @@ const percentage = computed(() => {
     </div>
     <figcaption>
       <span class="text-heading block font-medium">{{ label }}</span>
-      <span class="text-muted text-sm">{{ value }} of {{ total }}</span>
+      <span class="text-muted text-sm">{{
+        text("charts.of", {
+          value: formatNumber(value),
+          total: formatNumber(total),
+        })
+      }}</span>
     </figcaption>
   </figure>
 </template>

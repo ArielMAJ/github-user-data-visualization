@@ -59,17 +59,18 @@ export const lastPush = (repos: GitHubRepo[]): string | null =>
     .sort()
     .at(-1) ?? null;
 
-export const settings: { key: keyof RepositorySettings; label: string }[] = [
-  { key: "fork", label: "Are forks" },
-  { key: "archived", label: "Archived" },
-  { key: "is_template", label: "Are templates" },
-  { key: "has_pages", label: "Have a website on Pages" },
-  { key: "has_discussions", label: "Have discussions" },
-  { key: "has_issues", label: "Have issues" },
-  { key: "has_projects", label: "Have projects" },
-  { key: "has_wiki", label: "Have a wiki" },
-  { key: "has_downloads", label: "Have downloads" },
-  { key: "allow_forking", label: "Allow forks" },
-  { key: "web_commit_signoff_required", label: "Require commit sign-off" },
-  { key: "disabled", label: "Disabled" },
-];
+/** In this order */
+export const settings = [
+  "fork",
+  "archived",
+  "is_template",
+  "has_pages",
+  "has_discussions",
+  "has_issues",
+  "has_projects",
+  "has_wiki",
+  "has_downloads",
+  "allow_forking",
+  "web_commit_signoff_required",
+  "disabled",
+] as const satisfies (keyof RepositorySettings)[];

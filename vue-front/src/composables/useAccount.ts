@@ -1,13 +1,20 @@
 import { shallowRef, watch, type Ref } from "vue";
 
 import { ApiError, getRepos, getUser } from "../api";
+import type { Message } from "../i18n/texts";
 import type { GitHubRepo, GitHubUser } from "../types";
+
+const messages: Record<number, Message["key"]> = {
+  0: "app.errors.offline",
+  429: "app.errors.busy",
+  503: "app.errors.busy",
+};
 
 /** Loads the account each time that the name changes, and drops what was still loading */
 export const useAccount = (username: Ref<string>) => {
   const user = shallowRef<GitHubUser | null>(null);
   const repos = shallowRef<GitHubRepo[] | null>(null);
-  const error = shallowRef<string | null>(null);
+  const error = shallowRef<Message | null>(null);
   const canRetry = shallowRef(true);
   let controller: AbortController | undefined;
 
@@ -30,14 +37,12 @@ export const useAccount = (username: Ref<string>) => {
       ]);
     } catch (reason) {
       if (signal.aborted) return;
-      canRetry.value = !(reason instanceof ApiError && reason.status === 404);
-      if (!(reason instanceof ApiError)) {
-        error.value = "Could not reach the server. Check your connection.";
-      } else if (reason.status === 404) {
-        error.value = `There is no GitHub account called “${username.value}”.`;
-      } else {
-        error.value = reason.message;
-      }
+      const status = reason instanceof ApiError ? reason.status : 0;
+      canRetry.value = status !== 404;
+      error.value =
+        status === 404
+          ? { key: "app.errors.notFound", params: { name: username.value } }
+          : { key: messages[status] ?? "app.errors.unknown" };
     }
   };
 

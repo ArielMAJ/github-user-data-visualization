@@ -2,14 +2,16 @@
 import { Search } from "lucide-vue-next";
 import { ref, watch } from "vue";
 
+import { text } from "../i18n";
+
 const props = defineProps<{ username: string }>();
 const emit = defineEmits<{ search: [name: string] }>();
 
-const text = ref(props.username);
+const typed = ref(props.username);
 watch(
   () => props.username,
   (username) => {
-    text.value = username;
+    typed.value = username;
   },
 );
 
@@ -17,7 +19,7 @@ watch(
 const submit = () =>
   emit(
     "search",
-    text.value
+    typed.value
       .trim()
       .replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "")
       .replace(/^@/, "")
@@ -32,11 +34,11 @@ const submit = () =>
       class="text-muted pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
     />
     <input
-      v-model="text"
+      v-model="typed"
       type="search"
       name="user"
-      aria-label="GitHub username"
-      placeholder="GitHub username"
+      :aria-label="text('app.username')"
+      :placeholder="text('app.username')"
       autocapitalize="none"
       autocomplete="off"
       autocorrect="off"
@@ -49,7 +51,7 @@ const submit = () =>
       type="submit"
       class="absolute top-1/2 right-2 -translate-y-1/2 rounded-xl bg-orange-700 px-5 py-2.5 font-medium text-white transition-colors hover:bg-orange-800"
     >
-      Search
+      {{ text("app.search") }}
     </button>
   </form>
 </template>
