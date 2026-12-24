@@ -1,7 +1,7 @@
 <template>
   <div
-    ref="container"
     :id="divId"
+    ref="container"
     :style="{
       height: height,
       width: width,
@@ -10,10 +10,12 @@
 </template>
 
 <script>
-import Plotly from "plotly.js/dist/plotly";
+// The chart library is big, so it only loads when the first chart opens
+const loadPlotly = () =>
+  import("plotly.js-basic-dist-min").then((module) => module.default);
 
 export default {
-  name: "Plotly-Chart",
+  name: "PlotlyChart",
   props: {
     chartData: {
       type: Object,
@@ -32,57 +34,42 @@ export default {
       default: "100%",
     },
     layout: {
-      default: {
+      type: Object,
+      default: () => ({
         paper_bgcolor: "transparent",
-      },
+        font: { color: "#e0e0e0" },
+      }),
     },
     config: {
-      default: {
-        responsive: true,
-      },
+      type: Object,
+      default: () => ({ responsive: true }),
     },
   },
-  data: function () {
-    return {};
+  watch: {
+    chartData: {
+      handler: "draw",
+      deep: true,
+    },
   },
   mounted() {
-    this.newPlot();
-    this.bindEvents();
+    this.draw();
   },
-  created() {
-    this.$watch("chartData", this.update, { deep: true });
-  },
-  beforeUnmount() {
-    this.unbindEvents();
-  },
-  computed: {
-    plotDiv() {
-      return this.$refs.container;
-    },
+  async beforeUnmount() {
+    const { container } = this.$refs;
+    (await loadPlotly()).purge(container);
   },
   methods: {
-    bindEvents() {
-      this.plotDiv.on("plotly_redraw", this.redraw);
-    },
-    unbindEvents() {
-      if (!this.plotDiv["off"]) return;
-      this.plotDiv.off("plotly_redraw", this.redraw);
-    },
-
-    // Redraw in plotly is a plot level event,
-    // so all that's published out is the plot's divId
-    redraw() {
-      this.$emit("redraw", this.divId);
-    },
-
-    newPlot() {
-      Plotly.newPlot(this.divId, this.chartData, this.layout, this.config);
-    },
-    update() {
-      Plotly.react(this.divId, this.chartData, this.layout, this.config);
+    async draw() {
+      const Plotly = await loadPlotly();
+      // The chart may have closed while the library was loading
+      if (!this.$refs.container) return;
+      Plotly.react(
+        this.$refs.container,
+        this.chartData,
+        this.layout,
+        this.config,
+      );
     },
   },
 };
 </script>
-
-<style scoped></style>

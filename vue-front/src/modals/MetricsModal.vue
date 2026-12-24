@@ -1,6 +1,6 @@
 <template>
   <section class="metrics" aria-label="Repository metrics">
-    <Loading v-if="repos === null && !error" loadingComponentChoice="Dots" />
+    <Loading v-if="repos === null && !error" loading-component-choice="Dots" />
     <p v-else-if="error">
       Could not load the metrics. Try again in a few minutes.
     </p>
@@ -21,8 +21,8 @@
         <div v-for="chart in charts" :key="chart.id" class="chart">
           <h3>{{ chart.title }}</h3>
           <PlotlyChart
-            :divId="chart.id"
-            :chartData="chart.data"
+            :div-id="chart.id"
+            :chart-data="chart.data"
             :layout="chart.layout"
             :config="{ responsive: true, displayModeBar: false }"
             height="300px"
@@ -51,8 +51,7 @@ const countBy = (values) => {
   return [...counts];
 };
 
-const top = (entries) =>
-  entries.sort((a, b) => b[1] - a[1]).slice(0, MAX_BARS);
+const top = (entries) => entries.sort((a, b) => b[1] - a[1]).slice(0, MAX_BARS);
 
 const shorten = (text) => (text.length > 22 ? `${text.slice(0, 21)}…` : text);
 
@@ -137,7 +136,7 @@ const yearChart = (years) => {
 };
 
 export default {
-  name: "metrics-modal",
+  name: "MetricsModal",
   components: {
     Loading,
     PlotlyChart,
@@ -155,16 +154,13 @@ export default {
   data: function () {
     return { repos: null, error: false, requestId: 0 };
   },
-  mounted() {
-    this.load();
-  },
   computed: {
     ownRepos() {
       return this.repos.filter((repo) => !repo.fork);
     },
     languages() {
       return top(
-        countBy(this.ownRepos.map((repo) => repo.language).filter(Boolean))
+        countBy(this.ownRepos.map((repo) => repo.language).filter(Boolean)),
       );
     },
     tiles() {
@@ -210,14 +206,14 @@ export default {
             "metrics-languages",
             "Repositories by main language",
             "repositories",
-            this.languages
-          )
+            this.languages,
+          ),
         );
       }
       const starred = top(
         this.repos
           .filter((repo) => repo.stargazers_count > 0)
-          .map((repo) => [repo.name, repo.stargazers_count])
+          .map((repo) => [repo.name, repo.stargazers_count]),
       );
       if (starred.length) {
         charts.push(
@@ -225,12 +221,12 @@ export default {
             "metrics-stars",
             "Most starred repositories",
             "stars",
-            starred
-          )
+            starred,
+          ),
         );
       }
       const years = this.ownRepos.map((repo) =>
-        new Date(repo.created_at).getUTCFullYear()
+        new Date(repo.created_at).getUTCFullYear(),
       );
       if (years.length) charts.push(yearChart(years));
       const topics = top(countBy(this.repos.flatMap((r) => r.topics || [])));
@@ -241,12 +237,20 @@ export default {
             "metrics-topics",
             "Most used topics",
             "repositories",
-            topics
-          )
+            topics,
+          ),
         );
       }
       return charts;
     },
+  },
+  watch: {
+    reloadWatcher() {
+      this.load();
+    },
+  },
+  mounted() {
+    this.load();
   },
   methods: {
     async load() {
@@ -255,8 +259,8 @@ export default {
       this.error = false;
       try {
         const response = await fetch(
-          process.env.VUE_APP_BACKEND_ROOT_ENDPOINT +
-            `${this.username}/repos/${MAX_REPOS}`
+          import.meta.env.VUE_APP_BACKEND_ROOT_ENDPOINT +
+            `${this.username}/repos/${MAX_REPOS}`,
         );
         const data = await response.json();
         // A newer search started while this one was loading
@@ -269,11 +273,6 @@ export default {
         console.error("Error fetching data:", error);
         if (requestId === this.requestId) this.error = true;
       }
-    },
-  },
-  watch: {
-    reloadWatcher() {
-      this.load();
     },
   },
 };

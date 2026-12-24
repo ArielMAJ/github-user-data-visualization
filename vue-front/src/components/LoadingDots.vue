@@ -9,7 +9,7 @@
 
 <script>
 export default {
-  name: "loading-dots",
+  name: "LoadingDots",
 };
 </script>
 
