@@ -4,6 +4,9 @@ up-vue:
 install:
 	yarn install
 
+test:
+	yarn check:all
+
 patch:
 	yarn version --patch
 	make untag

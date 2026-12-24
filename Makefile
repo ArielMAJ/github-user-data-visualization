@@ -19,6 +19,10 @@ install:
 	$(MAKE_API) install
 	$(MAKE_VUE_FRONT) install
 
+test:
+	$(MAKE_API) test
+	$(MAKE_VUE_FRONT) test
+
 pre-commit:
 	$(MAKE_API) pre-commit
 

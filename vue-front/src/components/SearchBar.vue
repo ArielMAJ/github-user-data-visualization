@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { Search } from "lucide-vue-next";
+import { ref, watch } from "vue";
+
+const props = defineProps<{ username: string }>();
+const emit = defineEmits<{ search: [name: string] }>();
+
+const text = ref(props.username);
+watch(
+  () => props.username,
+  (username) => {
+    text.value = username;
+  },
+);
+
+/** Accepts "@octocat" and the address of the profile too */
+const submit = () =>
+  emit(
+    "search",
+    text.value
+      .trim()
+      .replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "")
+      .replace(/^@/, "")
+      .replace(/[/?#].*$/, ""),
+  );
+</script>
+
+<template>
+  <form role="search" class="relative w-full" @submit.prevent="submit">
+    <Search
+      aria-hidden="true"
+      class="text-muted pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
+    />
+    <input
+      v-model="text"
+      type="search"
+      name="user"
+      aria-label="GitHub username"
+      placeholder="GitHub username"
+      autocapitalize="none"
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+      maxlength="80"
+      enterkeyhint="search"
+      class="border-line bg-card text-heading placeholder:text-muted w-full rounded-2xl border py-3.5 pr-28 pl-12 text-lg shadow-sm"
+    />
+    <button
+      type="submit"
+      class="absolute top-1/2 right-2 -translate-y-1/2 rounded-xl bg-orange-700 px-5 py-2.5 font-medium text-white transition-colors hover:bg-orange-800"
+    >
+      Search
+    </button>
+  </form>
+</template>

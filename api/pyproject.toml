@@ -1,16 +1,15 @@
 [project]
 name = "api"
-version = "0.7.1"
+version = "1.0.0"
 description = "API of the GitHub user data visualization"
 authors = [{ name = "ArielMAJ", email = "69123486+ArielMAJ@users.noreply.github.com" }]
 readme = "README.md"
 requires-python = ">=3.12,<4.0"
 dependencies = [
+    "cachetools>=8.0.5,<9.0.0",
     "fastapi>=0.168.4,<0.169.0",
-    "fastapi-cache2>=0.2.2,<0.3.0",
-    "jinja2>=3.1.6,<4.0.0", # fastapi-cache2 imports it, but does not declare it
+    "httpx2>=2.18.2,<3.0.0",
     "loguru>=0.8.0,<0.9.0",
-    "requests>=2.34.2,<3.0.0",
     "uvicorn>=0.58.0,<0.59.0",
 ]
 
@@ -18,9 +17,19 @@ dependencies = [
 package-mode = false
 
 [tool.poetry.group.dev.dependencies]
-httpx2 = "*"
 pre-commit = "^4.0.0"
 pytest = "^9.0.0"
+ruff = "^0.17.0"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "S", "UP", "ASYNC", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["src"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+"src/mocks.py" = ["E501"]
