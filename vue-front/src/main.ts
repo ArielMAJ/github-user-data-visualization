@@ -1,15 +1,9 @@
-import "@mdi/font/css/materialdesignicons.css";
-import "vuetify/styles";
+import "@fontsource-variable/inter/wght.css";
+import "./style.css";
 
 import { createApp } from "vue";
-import { createVuetify } from "vuetify";
 
 import App from "./App.vue";
+import { router } from "./router";
 
-const vuetify = createVuetify({
-  theme: {
-    defaultTheme: "dark",
-  },
-});
-
-createApp(App).use(vuetify).mount("#app");
+createApp(App).use(router).mount("#app");

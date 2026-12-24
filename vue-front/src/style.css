@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/* The colors of each mode, which follow the system. The components only use these names, such as `bg-card`. */
+:root {
+  color-scheme: light;
+  --surface: var(--color-neutral-100);
+  --card: var(--color-white);
+  --heading: var(--color-neutral-900);
+  --body: var(--color-neutral-700);
+  --muted: var(--color-neutral-600);
+  --line: var(--color-neutral-300);
+  --chip: var(--color-neutral-200);
+  --accent: var(--color-orange-700);
+  --mark: var(--color-orange-600);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #1c1c1c;
+    --card: var(--color-neutral-800);
+    --heading: var(--color-neutral-50);
+    --body: var(--color-neutral-300);
+    --muted: var(--color-neutral-400);
+    --line: #434343;
+    --chip: #3a3a3a;
+    --accent: var(--color-orange-400);
+    --mark: var(--color-orange-500);
+  }
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-heading: var(--heading);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-chip: var(--chip);
+  --color-accent: var(--accent);
+  --color-mark: var(--mark);
+}
+
+@layer base {
+  html {
+    /* The page doesn't move sideways when a long list shows the scroll bar */
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    @apply bg-surface text-body font-sans antialiased;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-orange-500;
+  }
+}
+
+@utility card {
+  @apply border-line bg-card rounded-2xl border p-5 shadow-sm;
+}
