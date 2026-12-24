@@ -3,6 +3,7 @@ import { GitFork, Star } from "lucide-vue-next";
 import { computed, ref, watch } from "vue";
 
 import { formatDate, formatNumber } from "../format";
+import { amount, text } from "../i18n";
 import type { GitHubRepo } from "../types";
 
 const PAGE = 12;
@@ -11,11 +12,11 @@ const props = defineProps<{ repos: GitHubRepo[] }>();
 const filter = ref("");
 const shown = ref(PAGE);
 const matches = computed(() => {
-  const text = filter.value.trim().toLowerCase();
-  if (!text) return props.repos;
+  const words = filter.value.trim().toLowerCase();
+  if (!words) return props.repos;
   return props.repos.filter((repo) =>
     [repo.name, repo.description, repo.language, ...repo.topics].some((value) =>
-      value?.toLowerCase().includes(text),
+      value?.toLowerCase().includes(words),
     ),
   );
 });
@@ -29,8 +30,8 @@ watch(filter, () => {
     <input
       v-model="filter"
       type="search"
-      aria-label="Filter the repositories"
-      placeholder="Filter by name, language or topic"
+      :aria-label="text('account.filter')"
+      :placeholder="text('account.filterExample')"
       class="border-line bg-card text-heading placeholder:text-muted rounded-xl border px-4 py-2.5"
     />
     <ul class="grid gap-4 sm:grid-cols-2">
@@ -63,7 +64,7 @@ watch(filter, () => {
           <span
             v-if="repo.stargazers_count"
             class="flex items-center gap-1"
-            :aria-label="`${repo.stargazers_count} stars`"
+            :aria-label="amount('stars', repo.stargazers_count)"
           >
             <Star aria-hidden="true" class="size-4" />
             {{ formatNumber(repo.stargazers_count) }}
@@ -71,7 +72,7 @@ watch(filter, () => {
           <span
             v-if="repo.forks_count"
             class="flex items-center gap-1"
-            :aria-label="`${repo.forks_count} forks`"
+            :aria-label="amount('forks', repo.forks_count)"
           >
             <GitFork aria-hidden="true" class="size-4" />
             {{ formatNumber(repo.forks_count) }}
@@ -83,7 +84,7 @@ watch(filter, () => {
       </li>
     </ul>
     <p v-if="!matches.length" class="card py-10 text-center">
-      No repository matches “{{ filter }}”.
+      {{ text("account.noMatch", { text: filter }) }}
     </p>
     <button
       v-if="matches.length > shown"
@@ -91,7 +92,7 @@ watch(filter, () => {
       class="border-line bg-card text-heading self-center rounded-full border px-6 py-2.5 font-medium transition-colors hover:border-orange-500"
       @click="shown += PAGE"
     >
-      Show more ({{ matches.length - shown }} left)
+      {{ text("account.showMore", { n: matches.length - shown }) }}
     </button>
   </div>
 </template>

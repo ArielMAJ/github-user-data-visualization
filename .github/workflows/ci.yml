@@ -56,3 +56,7 @@ jobs:
         run: yarn audit --groups dependencies --level high
       - name: Build
         run: yarn build
+      - name: Test in a browser
+        run: |
+          npx playwright install --with-deps chromium
+          yarn e2e

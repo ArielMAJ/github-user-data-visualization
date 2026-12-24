@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import { text } from "../i18n";
 import { settings } from "../metrics";
 import type { GitHubRepo } from "../types";
 import DonutChart from "./DonutChart.vue";
@@ -8,8 +9,8 @@ import DonutChart from "./DonutChart.vue";
 const props = defineProps<{ repos: GitHubRepo[] }>();
 
 const charts = computed(() =>
-  settings.map(({ key, label }) => ({
-    label,
+  settings.map((key) => ({
+    label: text(`charts.settings.${key}`),
     value: props.repos.filter((repo) => repo[key]).length,
   })),
 );

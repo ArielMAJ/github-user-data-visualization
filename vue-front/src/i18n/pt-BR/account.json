@@ -1,0 +1,17 @@
+{
+  "avatar": "Avatar de {name}",
+  "opensGitHub": "(abre o GitHub)",
+  "since": "Desde {date}",
+  "repositories": "Repositórios",
+  "followers": "Seguidores",
+  "following": "Seguindo",
+  "filter": "Filtrar os repositórios",
+  "filterExample": "Filtre por nome, linguagem ou tópico",
+  "noMatch": "Nenhum repositório corresponde a “{text}”.",
+  "showMore": "Mostrar mais (faltam {n})",
+  "units": {
+    "repositories": "{n} repositório | {n} repositórios",
+    "stars": "{n} estrela | {n} estrelas",
+    "forks": "{n} fork | {n} forks"
+  }
+}

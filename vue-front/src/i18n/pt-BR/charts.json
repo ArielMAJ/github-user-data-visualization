@@ -1,0 +1,29 @@
+{
+  "stars": "Estrelas recebidas",
+  "forks": "Forks recebidos",
+  "open": "Issues e PRs abertos",
+  "language": "Linguagem principal",
+  "lastPush": "Último push",
+  "none": "Nenhum",
+  "byLanguage": "Repositórios por linguagem principal",
+  "mostStarred": "Repositórios com mais estrelas",
+  "topics": "Tópicos mais usados",
+  "perYear": "Repositórios criados por ano",
+  "basedOnAll": "Com base nos {n} repositórios públicos. Linguagens e anos ignoram forks.",
+  "basedOnRecent": "Com base nos {n} repositórios atualizados mais recentemente. Linguagens e anos ignoram forks.",
+  "of": "{value} de {total}",
+  "settings": {
+    "fork": "São forks",
+    "archived": "Arquivados",
+    "is_template": "São modelos",
+    "has_pages": "Têm site no Pages",
+    "has_discussions": "Têm discussões",
+    "has_issues": "Têm issues",
+    "has_projects": "Têm projetos",
+    "has_wiki": "Têm wiki",
+    "has_downloads": "Têm downloads",
+    "allow_forking": "Permitem forks",
+    "web_commit_signoff_required": "Exigem assinatura nos commits",
+    "disabled": "Desativados"
+  }
+}

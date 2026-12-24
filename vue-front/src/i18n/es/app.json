@@ -1,0 +1,33 @@
+{
+  "title": "Busca una cuenta y explora sus repositorios en gráficos.",
+  "madeBy": "Hecho por",
+  "sourceCode": "Código fuente",
+  "suggested": "Cuentas sugeridas",
+  "tryAgain": "Intentar de nuevo",
+  "username": "Usuario de GitHub",
+  "search": "Buscar",
+  "loadingProfile": "Cargando el perfil",
+  "loadingRepositories": "Cargando los repositorios",
+  "empty": "Esta cuenta todavía no tiene repositorios públicos.",
+  "views": {
+    "label": "Qué ver",
+    "repositories": "Repositorios",
+    "metrics": "Métricas",
+    "settings": "Ajustes"
+  },
+  "preferences": {
+    "title": "Idioma y apariencia",
+    "language": "Idioma",
+    "appearance": "Apariencia",
+    "automatic": "Automático",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "darkMode": "Modo oscuro"
+  },
+  "errors": {
+    "notFound": "No existe una cuenta de GitHub llamada “{name}”.",
+    "offline": "No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.",
+    "busy": "Demasiadas búsquedas en este momento. Inténtalo de nuevo en unos minutos.",
+    "unknown": "Algo salió mal. Inténtalo de nuevo en un momento."
+  }
+}

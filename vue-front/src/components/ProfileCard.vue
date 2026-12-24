@@ -9,6 +9,7 @@ import {
 import { computed } from "vue";
 
 import { formatDate, formatNumber } from "../format";
+import { text } from "../i18n";
 import { toWebsite } from "../links";
 import type { GitHubUser } from "../types";
 
@@ -16,16 +17,19 @@ const props = defineProps<{ user: GitHubUser }>();
 
 const website = computed(() => toWebsite(props.user.blog));
 const numbers = computed(() => [
-  { label: "Repositories", value: props.user.public_repos },
-  { label: "Followers", value: props.user.followers },
-  { label: "Following", value: props.user.following },
+  { label: text("account.repositories"), value: props.user.public_repos },
+  { label: text("account.followers"), value: props.user.followers },
+  { label: text("account.following"), value: props.user.following },
 ]);
 const facts = computed(() =>
   [
-    { icon: Building2, text: props.user.company },
-    { icon: MapPin, text: props.user.location },
-    { icon: CalendarDays, text: `Since ${formatDate(props.user.created_at)}` },
-  ].filter(({ text }) => text),
+    { icon: Building2, fact: props.user.company },
+    { icon: MapPin, fact: props.user.location },
+    {
+      icon: CalendarDays,
+      fact: text("account.since", { date: formatDate(props.user.created_at) }),
+    },
+  ].filter(({ fact }) => fact),
 );
 </script>
 
@@ -35,7 +39,7 @@ const facts = computed(() =>
   >
     <img
       :src="`${user.avatar_url}&s=256`"
-      :alt="`Avatar of ${user.login}`"
+      :alt="text('account.avatar', { name: user.login })"
       width="128"
       height="128"
       class="bg-chip size-24 shrink-0 rounded-2xl object-cover sm:size-32"
@@ -53,18 +57,18 @@ const facts = computed(() =>
         >
           @{{ user.login }}
           <ExternalLink aria-hidden="true" class="size-4" />
-          <span class="sr-only">(opens GitHub)</span>
+          <span class="sr-only">{{ text("account.opensGitHub") }}</span>
         </a>
       </div>
       <p v-if="user.bio" class="break-words">{{ user.bio }}</p>
       <ul class="text-muted flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
         <li
-          v-for="{ icon, text } in facts"
-          :key="text ?? ''"
+          v-for="{ icon, fact } in facts"
+          :key="fact ?? ''"
           class="flex items-center gap-1.5"
         >
           <component :is="icon" aria-hidden="true" class="size-4 shrink-0" />
-          {{ text }}
+          {{ fact }}
         </li>
         <li v-if="website" class="flex min-w-0 items-center gap-1.5">
           <Link aria-hidden="true" class="size-4 shrink-0" />

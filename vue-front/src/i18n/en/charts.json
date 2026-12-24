@@ -1,0 +1,29 @@
+{
+  "stars": "Stars received",
+  "forks": "Times forked",
+  "open": "Open issues and PRs",
+  "language": "Main language",
+  "lastPush": "Last push",
+  "none": "None",
+  "byLanguage": "Repositories by main language",
+  "mostStarred": "Most starred repositories",
+  "topics": "Most used topics",
+  "perYear": "Repositories created per year",
+  "basedOnAll": "Based on the {n} public repositories. Languages and years ignore forks.",
+  "basedOnRecent": "Based on the {n} most recently updated repositories. Languages and years ignore forks.",
+  "of": "{value} of {total}",
+  "settings": {
+    "fork": "Are forks",
+    "archived": "Archived",
+    "is_template": "Are templates",
+    "has_pages": "Have a website on Pages",
+    "has_discussions": "Have discussions",
+    "has_issues": "Have issues",
+    "has_projects": "Have projects",
+    "has_wiki": "Have a wiki",
+    "has_downloads": "Have downloads",
+    "allow_forking": "Allow forks",
+    "web_commit_signoff_required": "Require commit sign-off",
+    "disabled": "Disabled"
+  }
+}

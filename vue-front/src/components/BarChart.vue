@@ -2,10 +2,15 @@
 import { computed, useId } from "vue";
 
 import { formatNumber } from "../format";
+import { amount } from "../i18n";
 import type { Bar } from "../types";
 
 /** Compares names, so they go in rows, with the largest on top */
-const props = defineProps<{ title: string; unit: string; bars: Bar[] }>();
+const props = defineProps<{
+  title: string;
+  unit: "repositories" | "stars";
+  bars: Bar[];
+}>();
 
 const titleId = useId();
 const max = computed(() => Math.max(...props.bars.map(({ value }) => value)));
@@ -18,7 +23,7 @@ const max = computed(() => Math.max(...props.bars.map(({ value }) => value)));
       <div
         v-for="{ name, value } in bars"
         :key="name"
-        :title="`${name}: ${value.toLocaleString('en-US')} ${unit}`"
+        :title="`${name}: ${amount(unit, value)}`"
         class="group grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm"
       >
         <dt class="truncate">{{ name }}</dt>
