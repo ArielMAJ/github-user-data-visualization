@@ -154,6 +154,7 @@ watchEffect(() => {
                     <component
                       :is="panels[view]"
                       v-if="repos?.length"
+                      :key="username"
                       :repos="repos"
                     />
                     <p v-else-if="repos" class="card py-12 text-center">
