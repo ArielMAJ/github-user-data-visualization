@@ -65,7 +65,8 @@
             class="card-external-buttons"
             aria-label="Show repository settings charts"
             title="Repository settings"
-            @click="openPieChartModal"
+            :aria-expanded="openPanel === 'settings'"
+            @click="togglePanel('settings')"
           ></v-btn>
           <v-btn
             variant="plain"
@@ -73,7 +74,8 @@
             class="card-external-buttons"
             aria-label="Show repository metrics"
             title="Repository metrics"
-            @click="openMetricsModal"
+            :aria-expanded="openPanel === 'metrics'"
+            @click="togglePanel('metrics')"
           ></v-btn>
           <v-btn
             v-if="userData.twitter_username"
@@ -88,14 +90,14 @@
     </div>
   </v-responsive>
   <PieChartModal
-    v-if="pieChartModalOpen"
-    ref="pieChartModal"
+    v-if="openPanel === 'settings'"
+    ref="panel"
     :username="username"
     :reload-watcher="reloadWatcher"
   />
   <MetricsModal
-    v-if="metricsModalOpen"
-    ref="metricsModal"
+    v-else-if="openPanel === 'metrics'"
+    ref="panel"
     :username="username"
     :reload-watcher="reloadWatcher"
   />
@@ -140,8 +142,8 @@ export default {
     return {
       userData: null,
       userRepos: null,
-      pieChartModalOpen: false,
-      metricsModalOpen: false,
+      // "settings", "metrics" or null, so only one shows at a time
+      openPanel: null,
     };
   },
   watch: {
@@ -213,25 +215,12 @@ export default {
         console.error("Error fetching data:", error);
       }
     },
-    scrollToPieChartModal() {
-      this.$refs.pieChartModal.$el.scrollIntoView({ behavior: "smooth" });
-    },
-    openPieChartModal() {
-      this.pieChartModalOpen = !this.pieChartModalOpen;
+    togglePanel(panel) {
+      this.openPanel = this.openPanel === panel ? null : panel;
 
-      // Scroll to PieChartModal when opening
-      if (this.pieChartModalOpen) {
+      if (this.openPanel) {
         this.$nextTick(() => {
-          this.scrollToPieChartModal();
-        });
-      }
-    },
-    openMetricsModal() {
-      this.metricsModalOpen = !this.metricsModalOpen;
-
-      if (this.metricsModalOpen) {
-        this.$nextTick(() => {
-          this.$refs.metricsModal.$el.scrollIntoView({ behavior: "smooth" });
+          this.$refs.panel.$el.scrollIntoView({ behavior: "smooth" });
         });
       }
     },
