@@ -84,6 +84,10 @@ test("finds an account and shows its numbers", async ({ page }) => {
   await page.getByRole("tab", { name: "Métricas" }).click();
   await expect(page.getByText("Estrelas recebidas")).toBeVisible();
   await expect(page.getByTitle("project-14: 14.000 estrelas")).toBeVisible();
+  const chart = await placeOf(
+    page.getByRole("region", { name: "Repositórios criados por ano" }),
+  );
+  expect(chart.x + chart.width).toBeLessThan(page.viewportSize()?.width ?? 0);
   await page.getByRole("tab", { name: "Ajustes" }).click();
   await expect(page.getByText("São forks")).toBeVisible();
   expect(problems).toEqual([]);
@@ -181,4 +185,78 @@ test("the language is the one of the device, and then the chosen one", async ({
   }
   await page.reload();
   await expect(page.getByText("Estrellas recibidas")).toBeVisible();
+});
+
+/** Where the element is in each frame, until it stops */
+const follow = (page: Page, selector: string) =>
+  page.evaluate(async (query) => {
+    const places: number[] = [];
+    const start = performance.now();
+    while (performance.now() - start < 700) {
+      const element = document.querySelector(query);
+      if (element) places.push(Math.round(element.getBoundingClientRect().y));
+      await new Promise(requestAnimationFrame);
+    }
+    return places;
+  }, selector);
+
+test.describe("from the first page to the results, and back", () => {
+  test("the search and the name slide between their places", async ({
+    page,
+  }) => {
+    const problems = watchProblems(page);
+    await page.goto("/");
+    const search = page.getByRole("search");
+    const home = (await placeOf(search)).y;
+
+    await page.getByLabel("Usuário do GitHub").fill("octocat");
+    const going = follow(page, "[data-move=search]");
+    await page.getByLabel("Usuário do GitHub").press("Enter");
+    const places = await going;
+    const results = (await placeOf(search)).y;
+    expect(home - results).toBeGreaterThan(50);
+    expect(places.at(-1)).toBeCloseTo(results, 0);
+    const between = places.filter((y) => y > results + 2 && y < home - 2);
+    expect(between.length).toBeGreaterThan(3);
+
+    const coming = follow(page, "[data-move=logo]");
+    await page.getByRole("link", { name: "GitHub Visualization" }).click();
+    await coming;
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("tablist")).toHaveCount(0);
+    expect((await placeOf(search)).y).toBeCloseTo(home, 0);
+    expect(new Set(await coming).size).toBeGreaterThan(4);
+    expect(problems).toEqual([]);
+  });
+
+  test("changes at once with less movement", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.getByLabel("Usuário do GitHub").fill("octocat");
+    const going = follow(page, "[data-move=search]");
+    await page.getByLabel("Usuário do GitHub").press("Enter");
+    expect(new Set(await going).size).toBeLessThanOrEqual(2);
+  });
+});
+
+test("while it loads, shows the shape of what comes", async ({ page }) => {
+  let finish = () => {};
+  const wait = new Promise<void>((resolve) => (finish = resolve));
+  await page.route(/\/users\/|\/repos\/300$/, async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  await page.goto("/?user=octocat");
+  const profile = page.getByRole("status", { name: "Carregando o perfil" });
+  await expect(profile).toBeVisible();
+  await expect(
+    page.getByRole("status", { name: "Carregando os repositórios" }),
+  ).toBeVisible();
+  const { height } = await placeOf(profile);
+
+  finish();
+  await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveCount(0);
+  const loaded = await placeOf(page.getByRole("article"));
+  expect(Math.abs(loaded.height - height)).toBeLessThan(45);
 });
