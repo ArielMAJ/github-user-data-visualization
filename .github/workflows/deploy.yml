@@ -1,0 +1,56 @@
+name: Deploy
+
+# Vercel deploys the API by itself. This one puts the front end in GitHub Pages
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Publish to gh-pages
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # To push to gh-pages, with a token that only lives while this runs
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: gh-pages
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: vue-front/yarn.lock
+      - name: Build
+        working-directory: vue-front
+        run: yarn install --frozen-lockfile && yarn build
+      - name: Publish what changed
+        working-directory: gh-pages
+        run: |
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name CNAME -exec rm -r {} +
+          cp -R ../vue-front/dist/. .
+          touch .nojekyll
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "Ariel Menezes"
+          git config user.email "69123486+ArielMAJ@users.noreply.github.com"
+          git commit -m "🚀 Deploy ${GITHUB_SHA::7}"
+          git push
