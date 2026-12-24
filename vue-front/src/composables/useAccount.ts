@@ -10,8 +10,30 @@ const messages: Record<number, Message["key"]> = {
   503: "app.errors.busy",
 };
 
-/** What was found waits for the page to stop moving, as both at the same time would shake */
+/** How long the first page takes to become the results. See lib/useMove.ts */
 const MOVING_MS = 520;
+/** What comes this fast is there before anything is seen */
+const AT_ONCE_MS = 100;
+
+type Account = { user: GitHubUser; repos: GitHubRepo[] };
+
+/** The accounts already seen, which show at once. For as long as the browser keeps the answers of the API */
+const KEEP_MS = 5 * 60 * 1000;
+const MAX_KEPT = 30;
+const kept = new Map<string, Account & { until: number }>();
+
+const recall = (name: string): Account | undefined => {
+  const account = kept.get(name.toLowerCase());
+  return account && account.until > Date.now() ? account : undefined;
+};
+
+const keep = (name: string, account: Account) => {
+  const key = name.toLowerCase();
+  kept.delete(key);
+  kept.set(key, { ...account, until: Date.now() + KEEP_MS });
+  const [oldest] = kept.keys();
+  if (kept.size > MAX_KEPT && oldest !== undefined) kept.delete(oldest);
+};
 
 /** Loads the account each time that the name changes, and drops what was still loading */
 export const useAccount = (username: Ref<string>) => {
@@ -21,40 +43,48 @@ export const useAccount = (username: Ref<string>) => {
   const canRetry = shallowRef(true);
   let controller: AbortController | undefined;
 
-  const load = async () => {
+  const load = async (isMoving = false) => {
     controller?.abort();
-    user.value = null;
-    repos.value = null;
+    const name = username.value;
+    const known = recall(name);
+    user.value = known?.user ?? null;
+    repos.value = known?.repos ?? null;
     error.value = null;
-    if (!username.value) return;
+    if (!name || known) return;
 
     const { signal } = (controller = new AbortController());
-    const still = new Promise((resolve) => setTimeout(resolve, MOVING_MS));
-    const show = async (change: () => void) => {
-      await still;
-      if (!signal.aborted) change();
+    const start = performance.now();
+    // Changing the results while the page moves would make it shake
+    const settle = async () => {
+      const passed = performance.now() - start;
+      if (isMoving && passed > AT_ONCE_MS)
+        await new Promise((resolve) => setTimeout(resolve, MOVING_MS - passed));
+      return !signal.aborted;
     };
     try {
-      await Promise.all([
-        getUser(username.value, signal).then((data) =>
-          show(() => (user.value = data)),
-        ),
-        getRepos(username.value, signal).then((data) =>
-          show(() => (repos.value = data)),
-        ),
+      const [foundUser, foundRepos] = await Promise.all([
+        getUser(name, signal).then(async (data) => {
+          if (await settle()) user.value = data;
+          return data;
+        }),
+        getRepos(name, signal).then(async (data) => {
+          if (await settle()) repos.value = data;
+          return data;
+        }),
       ]);
+      keep(name, { user: foundUser, repos: foundRepos });
     } catch (reason) {
-      await still;
-      if (signal.aborted) return;
+      if (!(await settle())) return;
       const status = reason instanceof ApiError ? reason.status : 0;
       canRetry.value = status !== 404;
       error.value =
         status === 404
-          ? { key: "app.errors.notFound", params: { name: username.value } }
+          ? { key: "app.errors.notFound", params: { name } }
           : { key: messages[status] ?? "app.errors.unknown" };
     }
   };
 
-  watch(username, load, { immediate: true });
-  return { user, repos, error, canRetry, reload: load };
+  // It only moves when it comes from the first page, which has no name
+  watch(username, (_, before) => load(before === ""), { immediate: true });
+  return { user, repos, error, canRetry, reload: () => load() };
 };

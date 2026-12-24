@@ -230,6 +230,11 @@ test.describe("from the first page to the results, and back", () => {
   });
 
   test("what is found doesn't disturb what is moving", async ({ page }) => {
+    // It comes in the middle of the movement
+    await page.route(/\/users\/|\/repos\/300$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await route.fallback();
+    });
     await page.goto("/");
     const names = page
       .getByRole("navigation", { name: "Contas sugeridas" })
@@ -239,13 +244,42 @@ test.describe("from the first page to the results, and back", () => {
     await page.getByLabel("Usuário do GitHub").fill("octocat");
     await page.getByLabel("Usuário do GitHub").press("Enter");
 
-    // The answer is immediate here, and even so it waits for the movement to end
     await expect(page.getByRole("status")).toHaveCount(2);
     await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
     expect(await names.allTextContents()).toEqual(before);
 
     await page.getByRole("link", { name: "GitHub Visualization" }).click();
     await expect(names.first()).toHaveText("octocat");
+  });
+
+  test("an account that was already seen shows at once", async ({ page }) => {
+    let requests = 0;
+    await page.route(/\/users\/|\/repos\/300$/, async (route) => {
+      requests++;
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await route.fallback();
+    });
+    await page.goto("/?user=octocat");
+    await expect(
+      page.getByRole("link", { name: "project-1", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "GitHub Visualization" }).click();
+    await expect(page.getByRole("tablist")).toHaveCount(0);
+
+    // Neither asks again nor shows what is for loading, not even for a moment
+    const sawLoading = page.evaluate(async () => {
+      let saw = false;
+      const start = performance.now();
+      while (performance.now() - start < 800) {
+        saw ||= !!document.querySelector("[role=status]");
+        await new Promise(requestAnimationFrame);
+      }
+      return saw;
+    });
+    await page.getByRole("link", { name: "octocat", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+    expect(await sawLoading).toBe(false);
+    expect(requests).toBe(2);
   });
 
   test("changes at once with less movement", async ({ page }) => {
