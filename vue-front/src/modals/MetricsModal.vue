@@ -282,6 +282,8 @@ export default {
 .metrics {
   box-sizing: border-box;
   max-width: 1100px;
+  /* Tall enough to scroll to while the data loads */
+  min-height: 100vh;
   margin: 0 auto;
   padding: 20px;
   color: #fff;
