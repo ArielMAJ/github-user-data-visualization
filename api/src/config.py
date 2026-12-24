@@ -27,6 +27,8 @@ class Settings:
     github_token: str = field(
         default_factory=lambda: os.getenv("GITHUB_TOKEN", ""), repr=False
     )
+    # Vercel sets it in what it runs
+    is_vercel: bool = field(default_factory=lambda: bool(os.getenv("VERCEL")))
     allowed_origins: list[str] = field(default_factory=_origins)
 
     @property

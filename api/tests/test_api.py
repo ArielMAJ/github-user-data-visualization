@@ -1,5 +1,9 @@
 """Tests of the API with the sample data, so they don't call GitHub."""
 
+import os
+import subprocess
+import sys
+
 import pytest
 from fastapi.testclient import TestClient
 from src import main
@@ -8,6 +12,7 @@ from src.mocks import GH_REPOSITORIES
 
 @pytest.fixture(name="client")
 def client_fixture():
+    main._requests.clear()
     with TestClient(main.app) as client:
         yield client
 
@@ -57,3 +62,33 @@ def test_invalid_usernames_do_not_reach_github(client, username):
 def test_cors(client, origin, allowed):
     response = client.get("/health", headers={"Origin": origin})
     assert ("access-control-allow-origin" in response.headers) is allowed
+
+
+def test_security_headers(client):
+    for path in ("/health", "/nothing/here", "/users/arielmaj"):
+        assert client.get(path).headers["X-Content-Type-Options"] == "nosniff"
+
+
+def test_limits_the_requests_of_an_address(client, monkeypatch):
+    monkeypatch.setattr(main, "REQUESTS_PER_MINUTE", 3)
+    for number in range(3):
+        # Outside of Vercel, anybody could write this header
+        headers = {"X-Real-IP": f"1.1.1.{number}"}
+        assert client.get("/users/arielmaj", headers=headers).status_code == 200
+
+    response = client.get("/arielmaj/repos/10")
+    assert response.status_code == 429
+    assert response.headers["Cache-Control"] == "no-store"
+    assert client.get("/health").status_code == 200
+
+
+def test_production_shows_no_documentation():
+    code = "from src.main import app; print(app.openapi_url, app.docs_url)"
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code],
+        env=os.environ | {"ENVIRONMENT": "PROD"},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.startswith("None")
