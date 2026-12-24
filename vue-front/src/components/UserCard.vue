@@ -1,7 +1,7 @@
 <template>
   <v-responsive>
-    <Loading v-if="this.userData === null" loadingComponentChoice="Dots" />
-    <div v-else-if="this.userData.notFound === true" class="flex-row">
+    <Loading v-if="userData === null" loading-component-choice="Dots" />
+    <div v-else-if="userData.notFound === true" class="flex-row">
       <div class="card padding-3">
         <h2>404: User Not Found</h2>
       </div>
@@ -9,86 +9,78 @@
     <div v-else class="flex-row">
       <div class="card">
         <div class="flex-column no-wrap">
-          <img
-            :src="this.userData.avatar_url"
-            :alt="this.userData.name"
-            class="avatar"
-          />
+          <img :src="userData.avatar_url" :alt="userData.name" class="avatar" />
           <v-btn
+            v-if="userData.blog"
             variant="plain"
-            v-if="this.userData.blog"
-            :href="this.userData.blog"
+            :href="userData.blog"
             target="_blank"
             >Visit Blog</v-btn
           >
         </div>
         <div class="user-info">
-          <h2>{{ this.userData.name }}</h2>
-          <p class="margin-bottom">{{ this.userData.bio }}</p>
+          <h2>{{ userData.name }}</h2>
+          <p class="margin-bottom">{{ userData.bio }}</p>
           <ul class="margin-bottom">
-            <li>
-              <strong>Followers:&nbsp;</strong> {{ this.userData.followers }}
-            </li>
-            <li>
-              <strong>Following:&nbsp;</strong> {{ this.userData.following }}
-            </li>
+            <li><strong>Followers:&nbsp;</strong> {{ userData.followers }}</li>
+            <li><strong>Following:&nbsp;</strong> {{ userData.following }}</li>
             <li>
               <strong>Repositories:&nbsp;</strong>
-              {{ this.userData.public_repos }}
+              {{ userData.public_repos }}
             </li>
           </ul>
           <ul class="second-desc margin-bottom">
-            <li v-if="this.userData.location">
-              <strong>Location:&nbsp;</strong> {{ this.userData.location }}
+            <li v-if="userData.location">
+              <strong>Location:&nbsp;</strong> {{ userData.location }}
             </li>
           </ul>
           <ul class="margin-bottom">
-            <li v-if="this.userData.created_at">
-              <strong>Created:&nbsp;</strong> {{ this.userData.created_at }}
+            <li v-if="userData.created_at">
+              <strong>Created:&nbsp;</strong> {{ userData.created_at }}
             </li>
           </ul>
-          <Loading
-            v-if="this.userRepos === null"
-            loadingComponentChoice="Dots"
-          />
-          <v-chip-group v-else class="flex-row">
+          <Loading v-if="userRepos === null" loading-component-choice="Dots" />
+          <div v-else class="chips">
             <v-chip
-              v-for="repo in this.userRepos"
+              v-for="repo in userRepos"
               :key="repo.id"
               :href="repo.html_url"
               target="_blank"
               >{{ repo.name }}</v-chip
             >
-          </v-chip-group>
+          </div>
         </div>
         <div class="external-buttons-column">
           <v-btn
+            v-if="userData.html_url"
             variant="plain"
             icon="mdi-github"
             class="card-external-buttons"
-            v-if="this.userData.html_url"
-            :href="this.userData.html_url"
+            :href="userData.html_url"
             target="_blank"
           ></v-btn>
           <v-btn
             variant="plain"
             icon="mdi-chart-donut"
             class="card-external-buttons"
-            target="_blank"
+            aria-label="Show repository settings charts"
+            title="Repository settings"
             @click="openPieChartModal"
           ></v-btn>
           <v-btn
             variant="plain"
             icon="mdi-chart-bar"
             class="card-external-buttons"
-            target="_blank"
+            aria-label="Show repository metrics"
+            title="Repository metrics"
+            @click="openMetricsModal"
           ></v-btn>
           <v-btn
+            v-if="userData.twitter_username"
             variant="plain"
             icon="mdi-twitter"
             class="card-external-buttons"
-            v-if="this.userData.twitter_username"
-            :href="'https://twitter.com/' + this.userData.twitter_username"
+            :href="'https://twitter.com/' + userData.twitter_username"
             target="_blank"
           ></v-btn>
         </div>
@@ -96,22 +88,38 @@
     </div>
   </v-responsive>
   <PieChartModal
-    v-if="this.pieChartModalOpen"
-    :username="this.username"
-    :reload-watcher="this.reloadWatcher"
+    v-if="pieChartModalOpen"
     ref="pieChartModal"
+    :username="username"
+    :reload-watcher="reloadWatcher"
+  />
+  <MetricsModal
+    v-if="metricsModalOpen"
+    ref="metricsModal"
+    :username="username"
+    :reload-watcher="reloadWatcher"
   />
 </template>
 
 <script>
+import MetricsModal from "../modals/MetricsModal.vue";
 import PieChartModal from "../modals/PieChartModal.vue";
 import Loading from "./Loading.vue";
-import moment from "moment";
+
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
 
 export default {
-  name: "user-component",
+  name: "UserComponent",
   components: {
     Loading,
+    MetricsModal,
     PieChartModal,
   },
   props: {
@@ -129,12 +137,19 @@ export default {
     },
   },
   data: function () {
-    return { userData: null, userRepos: null, pieChartModalOpen: false };
+    return {
+      userData: null,
+      userRepos: null,
+      pieChartModalOpen: false,
+      metricsModalOpen: false,
+    };
+  },
+  watch: {
+    reloadWatcher() {
+      this.load();
+    },
   },
   mounted() {
-    console.log("mounted");
-    console.log(this.username);
-    console.log(this.userData);
     this.load();
   },
   methods: {
@@ -159,15 +174,13 @@ export default {
           this.exampleUsernames.add(this.username.toLowerCase());
           if (this.exampleUsernames.size > 20) {
             this.exampleUsernames.delete(
-              this.exampleUsernames.values().next().value
+              this.exampleUsernames.values().next().value,
             );
           }
-          moment.defaultFormat = "DD.MM.YYYY, HH:mm";
 
-          this.userData.created_at = moment(this.userData.created_at).format(
-            "llll"
+          this.userData.created_at = dateFormat.format(
+            new Date(this.userData.created_at),
           );
-          console.log(this.userData.created_at);
         })
         .catch((error) => {
           console.error("Error:", error);
@@ -176,7 +189,6 @@ export default {
         .then((response) => response.json())
         .then((data) => {
           this.userRepos = data;
-          console.log(this.userRepos);
         })
         .catch((error) => {
           console.error("Error:", error);
@@ -185,7 +197,7 @@ export default {
     async fetchUserData(username) {
       try {
         return await fetch(
-          process.env.VUE_APP_BACKEND_ROOT_ENDPOINT + `users/${username}`
+          import.meta.env.VUE_APP_BACKEND_ROOT_ENDPOINT + `users/${username}`,
         );
       } catch (error) {
         console.error("Error fetching data:", error);
@@ -194,7 +206,8 @@ export default {
     async fetchReposData(username) {
       try {
         return await fetch(
-          process.env.VUE_APP_BACKEND_ROOT_ENDPOINT + `${username}/repos/10`
+          import.meta.env.VUE_APP_BACKEND_ROOT_ENDPOINT +
+            `${username}/repos/10`,
         );
       } catch (error) {
         console.error("Error fetching data:", error);
@@ -213,10 +226,14 @@ export default {
         });
       }
     },
-  },
-  watch: {
-    reloadWatcher() {
-      this.load();
+    openMetricsModal() {
+      this.metricsModalOpen = !this.metricsModalOpen;
+
+      if (this.metricsModalOpen) {
+        this.$nextTick(() => {
+          this.$refs.metricsModal.$el.scrollIntoView({ behavior: "smooth" });
+        });
+      }
     },
   },
 };
@@ -233,7 +250,8 @@ export default {
   background-color: gainsboro;
   color: black;
   border-radius: 30px;
-  box-shadow: 0 5px 10px rgba(154, 160, 185, 0.05),
+  box-shadow:
+    0 5px 10px rgba(154, 160, 185, 0.05),
     0 15px 40px rgba(0, 0, 0, 0.1);
   display: flex;
   padding: 3rem;
@@ -255,6 +273,7 @@ export default {
 }
 
 .user-info {
+  min-width: 0;
   /* color: #000; */
   margin-left: 2rem;
 }

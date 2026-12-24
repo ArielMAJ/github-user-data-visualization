@@ -20,14 +20,14 @@
       </v-text-field>
     </v-responsive>
     <UserCard
-      :username="this.username"
-      :reload-watcher="this.reloadCount"
-      :exampleUsernames="this.exampleUsernames"
       v-if="cardOpen"
+      :username="username"
+      :reload-watcher="reloadCount"
+      :example-usernames="exampleUsernames"
     />
-    <v-responsive v-else max-width="1000" class="mx-auto">
+    <div v-else class="examples">
       <h3 class="text-center">Or choose one of the following</h3>
-      <v-chip-group class="justify-center">
+      <div class="chips">
         <v-chip
           v-for="exampleUsername in exampleUsernames"
           :key="exampleUsername"
@@ -39,16 +39,16 @@
         >
           {{ exampleUsername }}
         </v-chip>
-      </v-chip-group>
-    </v-responsive>
+      </div>
+    </div>
   </div>
 </template>
 <script>
 import UserCard from "./components/UserCard.vue";
-import _ from "lodash";
+import { debounce } from "./debounce";
 
 export default {
-  name: "app",
+  name: "App",
   components: {
     UserCard,
   },
@@ -71,18 +71,8 @@ export default {
       pressedEnter: false,
     };
   },
-  methods: {
-    search() {
-      if (this.username === "" || this.username === null) {
-        this.cardOpen = false;
-        return;
-      }
-      this.reloadCount++;
-      this.cardOpen = true;
-    },
-  },
   watch: {
-    username: _.debounce(function () {
+    username: debounce(function () {
       if (this.username === "" || this.username === null) {
         this.cardOpen = false;
         return;
@@ -97,6 +87,16 @@ export default {
       }
       this.search();
     }, 1500),
+  },
+  methods: {
+    search() {
+      if (this.username === "" || this.username === null) {
+        this.cardOpen = false;
+        return;
+      }
+      this.reloadCount++;
+      this.cardOpen = true;
+    },
   },
 };
 </script>
@@ -123,6 +123,23 @@ body {
 
   margin: 0;
   padding: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.examples {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.examples h3 {
+  margin-bottom: 12px;
 }
 
 .justify-center {

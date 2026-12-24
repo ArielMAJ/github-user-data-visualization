@@ -1,18 +1,18 @@
 <template>
   <v-row no-gutters class="justify-center">
     <v-col
-      v-bind:key="item"
       v-for="item in plotItems"
+      :key="item"
       class="plotly-chart center-content"
     >
-      <h2 class="margin-up" v-if="item.chartData !== null">
+      <h2 v-if="item.chartData !== null" class="margin-up">
         {{ item.chartData[0].labels[0] }}
       </h2>
       <Loading v-if="item.chartData === null" />
       <PlotlyChart
         v-else
-        :chartData="item.chartData"
-        :divId="item.information"
+        :chart-data="item.chartData"
+        :div-id="item.information"
       />
     </v-col>
   </v-row>
@@ -22,7 +22,7 @@ import Loading from "../components/Loading.vue";
 import PlotlyChart from "../components/PlotlyChart.vue";
 
 export default {
-  name: "pie-chart-modal",
+  name: "PieChartModal",
   components: {
     PlotlyChart,
     Loading,
@@ -55,6 +55,11 @@ export default {
       ],
     };
   },
+  watch: {
+    reloadWatcher() {
+      this.load();
+    },
+  },
   async mounted() {
     this.load();
   },
@@ -68,18 +73,13 @@ export default {
     async fetchData(username, item) {
       try {
         const resp = await fetch(
-          process.env.VUE_APP_BACKEND_ROOT_ENDPOINT +
-            `${username}/repos/plot/${item.information}`
+          import.meta.env.VUE_APP_BACKEND_ROOT_ENDPOINT +
+            `${username}/repos/plot/${item.information}`,
         );
         item.chartData = await resp.json();
       } catch (error) {
         console.error("Error fetching data:", error);
       }
-    },
-  },
-  watch: {
-    reloadWatcher() {
-      this.load();
     },
   },
 };

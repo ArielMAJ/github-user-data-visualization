@@ -7,7 +7,7 @@ import LoadingDots from "./LoadingDots.vue";
 import LoadingHeart from "./LoadingHeart.vue";
 
 export default {
-  name: "loading-component",
+  name: "LoadingComponent",
   components: {
     LoadingDots,
     LoadingHeart,

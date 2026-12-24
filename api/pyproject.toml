@@ -1,23 +1,26 @@
-[tool.poetry]
+[project]
 name = "api"
 version = "0.7.1"
-description = ""
-authors = ["ArielMAJ <ariel.maj@hotmail.com>"]
+description = "API of the GitHub user data visualization"
+authors = [{ name = "ArielMAJ", email = "69123486+ArielMAJ@users.noreply.github.com" }]
 readme = "README.md"
+requires-python = ">=3.12,<4.0"
+dependencies = [
+    "fastapi>=0.168.4,<0.169.0",
+    "fastapi-cache2>=0.2.2,<0.3.0",
+    "jinja2>=3.1.6,<4.0.0", # fastapi-cache2 imports it, but does not declare it
+    "loguru>=0.8.0,<0.9.0",
+    "requests>=2.34.2,<3.0.0",
+    "uvicorn>=0.58.0,<0.59.0",
+]
 
-[tool.poetry.dependencies]
-python = "^3.9"
-fastapi = "^0.105.0"
-uvicorn = "^0.24.0.post1"
-requests = "^2.31.0"
-loguru = "^0.7.2"
-fastapi-cache2 = "^0.2.1"
-
+[tool.poetry]
+package-mode = false
 
 [tool.poetry.group.dev.dependencies]
-poetry-plugin-export = "^1.6.0"
-pre-commit = "^3.6.0"
+httpx2 = "*"
+pre-commit = "^4.0.0"
+pytest = "^9.0.0"
 
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+[tool.pytest.ini_options]
+pythonpath = ["."]

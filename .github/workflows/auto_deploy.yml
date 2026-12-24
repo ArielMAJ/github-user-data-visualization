@@ -12,10 +12,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 19.x
+          node-version: 24.x
           cache: "yarn"
           cache-dependency-path: ./vue-front/yarn.lock
 
@@ -27,11 +27,11 @@ jobs:
           git config --global user.email $user_email
         env:
           user_name: "ArielMAJ"
-          user_email: "ariel.maj@hotmail.comm"
+          user_email: "69123486+ArielMAJ@users.noreply.github.com"
       - name: deploy to gh-pages
         run: |
           cd vue-front
-          yarn
+          yarn --frozen-lockfile
           mkdir tmp
           cd tmp
           git init
