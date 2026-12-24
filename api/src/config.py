@@ -1,34 +1,39 @@
-"""
-Application's and its environment's configuration.
-"""
+"""Settings of the application, which come from the environment."""
 
 import os
+from dataclasses import dataclass, field
 from functools import lru_cache
 
 
-class Config:
-    """Base configuration."""
-
-    ENVIRONMENT = os.getenv("ENVIRONMENT", "DEV")
-    DEBUG = ENVIRONMENT == "DEV"
-    TESTING = ENVIRONMENT == "TEST"
-
-    HOST = os.getenv("APPLICATION_HOST", "127.0.0.1")
-    PORT = int(os.getenv("APPLICATION_PORT", "3000"))
-
-    APPLICATION_ROOT = os.getenv("APPLICATION_ROOT", "")
-    GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
+def _origins() -> list[str]:
+    value = os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        "https://gh-viz.artadevs.tech,http://localhost:8080,http://127.0.0.1:8080",
+    )
+    return [origin.strip() for origin in value.split(",") if origin.strip()]
 
 
-class TestConfig(Config):
-    """Test configuration."""
+@dataclass(frozen=True)
+class Settings:
+    # "DEV" answers sample data, so it works without calling GitHub
+    environment: str = field(default_factory=lambda: os.getenv("ENVIRONMENT", "DEV"))
+    host: str = field(
+        default_factory=lambda: os.getenv("APPLICATION_HOST", "127.0.0.1")
+    )
+    port: int = field(
+        default_factory=lambda: int(os.getenv("APPLICATION_PORT", "3000"))
+    )
+    # Without it, GitHub only answers 60 requests per hour. Kept out of the logs
+    github_token: str = field(
+        default_factory=lambda: os.getenv("GITHUB_TOKEN", ""), repr=False
+    )
+    allowed_origins: list[str] = field(default_factory=_origins)
 
-    ENVIRONMENT = "TEST"
-    TESTING = True
-    DEBUG = False
-    PRESERVE_CONTEXT_ON_EXCEPTION = False
+    @property
+    def uses_sample_data(self) -> bool:
+        return self.environment == "DEV"
 
 
-@lru_cache()
-def get_settings():
-    return Config()
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
