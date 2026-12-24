@@ -54,3 +54,21 @@ jobs:
           git config user.email "69123486+ArielMAJ@users.noreply.github.com"
           git commit -m "🚀 Deploy ${GITHUB_SHA::7}"
           git push
+
+  release:
+    name: Publish the release of a new version
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # To create the tag and the release
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish what is missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/publish-releases.sh
