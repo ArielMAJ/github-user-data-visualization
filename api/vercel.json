@@ -1,4 +1,11 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "dependabot/**": false,
+      "gh-pages": false
+    }
+  },
   "builds": [
     {
       "src": "/src/main.py",
