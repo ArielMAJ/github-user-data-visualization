@@ -229,6 +229,25 @@ test.describe("from the first page to the results, and back", () => {
     expect(problems).toEqual([]);
   });
 
+  test("what is found doesn't disturb what is moving", async ({ page }) => {
+    await page.goto("/");
+    const names = page
+      .getByRole("navigation", { name: "Contas sugeridas" })
+      .getByRole("link");
+    const before = await names.allTextContents();
+    expect(before[0]).not.toBe("octocat");
+    await page.getByLabel("Usuário do GitHub").fill("octocat");
+    await page.getByLabel("Usuário do GitHub").press("Enter");
+
+    // The answer is immediate here, and even so it waits for the movement to end
+    await expect(page.getByRole("status")).toHaveCount(2);
+    await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+    expect(await names.allTextContents()).toEqual(before);
+
+    await page.getByRole("link", { name: "GitHub Visualization" }).click();
+    await expect(names.first()).toHaveText("octocat");
+  });
+
   test("changes at once with less movement", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");

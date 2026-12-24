@@ -10,6 +10,9 @@ const messages: Record<number, Message["key"]> = {
   503: "app.errors.busy",
 };
 
+/** What was found waits for the page to stop moving, as both at the same time would shake */
+const MOVING_MS = 520;
+
 /** Loads the account each time that the name changes, and drops what was still loading */
 export const useAccount = (username: Ref<string>) => {
   const user = shallowRef<GitHubUser | null>(null);
@@ -26,16 +29,22 @@ export const useAccount = (username: Ref<string>) => {
     if (!username.value) return;
 
     const { signal } = (controller = new AbortController());
+    const still = new Promise((resolve) => setTimeout(resolve, MOVING_MS));
+    const show = async (change: () => void) => {
+      await still;
+      if (!signal.aborted) change();
+    };
     try {
       await Promise.all([
-        getUser(username.value, signal).then((data) => {
-          if (!signal.aborted) user.value = data;
-        }),
-        getRepos(username.value, signal).then((data) => {
-          if (!signal.aborted) repos.value = data;
-        }),
+        getUser(username.value, signal).then((data) =>
+          show(() => (user.value = data)),
+        ),
+        getRepos(username.value, signal).then((data) =>
+          show(() => (repos.value = data)),
+        ),
       ]);
     } catch (reason) {
+      await still;
       if (signal.aborted) return;
       const status = reason instanceof ApiError ? reason.status : 0;
       canRetry.value = status !== 404;
