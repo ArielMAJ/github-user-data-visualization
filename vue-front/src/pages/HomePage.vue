@@ -84,7 +84,7 @@ watchEffect(() => {
           class="rounded-full px-3.5 py-2 text-sm font-medium transition-colors"
           :class="
             name === username.toLowerCase()
-              ? 'bg-orange-600 text-white'
+              ? 'bg-orange-700 text-white'
               : 'bg-chip text-body hover:text-heading'
           "
         >
