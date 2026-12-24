@@ -9,17 +9,19 @@ up-api:
 
 install:
 	pip install poetry
-	poetry install --no-root
-	poetry lock
+	poetry install
 	poetry run pre-commit install
+
+test:
+	poetry run pytest
 
 pre-commit:
 	poetry run pre-commit run --config ./.pre-commit-config.yaml
 
 patch:
 	poetry version patch
-	git add pyproject.toml requirements.txt
+	git add pyproject.toml
 
 minor:
 	poetry version minor
-	git add pyproject.toml requirements.txt
+	git add pyproject.toml
