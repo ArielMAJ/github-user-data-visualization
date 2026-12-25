@@ -8,6 +8,8 @@ What is open goes in the address, so it can be shared:
 - `vue-front`: Vue, TypeScript, Vite and Tailwind CSS, in GitHub Pages.
 - `api`: FastAPI, in Vercel. It keeps the GitHub token out of the browser, and remembers the answers for an hour.
 
+How the parts fit together: [docs/architecture.md](docs/architecture.md).
+
 ## Run it
 
 With Python 3.13, Poetry, Node.js 22 or newer and Yarn:
