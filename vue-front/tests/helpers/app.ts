@@ -216,6 +216,7 @@ export const address = () => location.pathname + location.search;
 export const useApp = () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     delete document.documentElement.dataset.mode;
     Object.assign(device, {
       isDark: false,

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
@@ -102,6 +104,33 @@ describe("light and dark", () => {
     await nextTick();
     expect(root.classList).toContain("changing");
     await vi.waitFor(() => expect(root.classList).not.toContain("changing"));
+  });
+});
+
+describe("what another website asks for", () => {
+  useApp();
+  /** What runs before the page is drawn */
+  const start = () =>
+    new Function(readFileSync("public/theme.js", "utf8"))() as void;
+
+  it("is for this visit, until somebody chooses", async () => {
+    localStorage.setItem("theme", "light");
+    history.replaceState(null, "", "/?user=&theme=dark&language=es");
+    start();
+    expect(root.dataset.mode).toBe("dark");
+    expect(location.search).toBe("?user=");
+    await openApp();
+    expect(root.lang).toBe("es");
+    const isDark = () =>
+      find("button", "Modo oscuro").getAttribute("aria-checked");
+    expect(isDark()).toBe("true");
+    expect(localStorage.getItem("theme")).toBe("light");
+    expect(localStorage.getItem("language")).toBeNull();
+
+    await press("Modo oscuro");
+    start();
+    await openApp();
+    expect([isDark(), root.dataset.mode]).toEqual(["false", "light"]);
   });
 });
 
