@@ -38,8 +38,11 @@ const panels = {
   settings: SettingsPanel,
 };
 
-const search = (name: string) =>
-  router.push({ query: name ? { ...route.query, user: name } : {} });
+const search = (name: string) => {
+  // The address stays the same, so nothing else would start it again
+  if (error.value && name === username.value) return reload();
+  return router.push({ query: name ? { ...route.query, user: name } : {} });
+};
 
 const open = (name: View) =>
   router.replace({ query: { ...route.query, view: name } });
