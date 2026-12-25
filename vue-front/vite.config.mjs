@@ -45,6 +45,7 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: { "@": "/src" } },
     server: { port: 8080 },
     test: {
+      environment: "jsdom",
       coverage: {
         include: ["src/**/*.{ts,vue}"],
         reporter: ["text", "json-summary"],
