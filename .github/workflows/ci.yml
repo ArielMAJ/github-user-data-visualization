@@ -30,7 +30,14 @@ jobs:
       - name: Lint
         run: uvx poetry@2.4.3 run ruff check . && uvx poetry@2.4.3 run ruff format --check .
       - name: Test
-        run: uvx poetry@2.4.3 run pytest
+        run: uvx poetry@2.4.3 run pytest --cov=src
+      - name: Show the coverage in the report
+        if: always()
+        run: |
+          {
+            echo "## Test coverage"
+            uvx poetry@2.4.3 run coverage report --format=markdown --skip-covered --sort=cover
+          } >> "$GITHUB_STEP_SUMMARY"
 
   front:
     name: Front end
@@ -52,6 +59,16 @@ jobs:
         run: yarn install --frozen-lockfile
       - name: Lint, check the types and test
         run: yarn check:all
+      - name: Show the coverage in the report
+        if: always()
+        run: |
+          {
+            echo "## Unit test coverage (without the browser tests)"
+            echo "| File | Lines | Branches |"
+            echo "|---|---:|---:|"
+            jq -r --arg root "$PWD/" 'to_entries | sort_by(.key != "total", .value.lines.pct)[]
+              | "| \(.key | ltrimstr($root)) | \(.value.lines.pct)% | \(.value.branches.pct)% |"' coverage/coverage-summary.json
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Look for known vulnerabilities
         run: yarn audit --groups dependencies --level high
       - name: Build

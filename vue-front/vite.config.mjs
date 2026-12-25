@@ -44,5 +44,11 @@ export default defineConfig(({ mode }) => {
     envPrefix,
     resolve: { alias: { "@": "/src" } },
     server: { port: 8080 },
+    test: {
+      coverage: {
+        include: ["src/**/*.{ts,vue}"],
+        reporter: ["text", "json-summary"],
+      },
+    },
   };
 });
